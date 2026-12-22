@@ -154,10 +154,12 @@ class HurufSeeder extends Seeder
             ['title' => '[S07–S10] المرحلة الثانية: Ask Huruf، الواجهة الإنجليزية، الخريطة، PWA و Tauri/Android', 'status' => 'backlog', 'priority' => 'medium', 'due_date' => '2027-04-19', 'description' => 'إكمال جميع ميزات المرحلة الثانية والتسليم النهائي M5.'],
         ];
 
-        foreach ($tasks as $t) {
+        foreach ($tasks as $idx => $t) {
             Task::updateOrCreate(
-                ['project_id' => $project->id, 'title_ar' => $t['title']],
+                ['code' => sprintf('HRF-%02d', $idx + 1)],
                 [
+                    'project_id' => $project->id,
+                    'title_ar' => $t['title'],
                     'title_en' => $t['title'],
                     'description' => $t['description'],
                     'status' => $t['status'],
