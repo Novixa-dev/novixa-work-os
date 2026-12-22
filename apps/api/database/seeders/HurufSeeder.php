@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectLink;
+use App\Models\ProjectMilestone;
 use App\Models\ProjectNote;
 use App\Models\Task;
 use App\Models\User;
@@ -54,9 +55,9 @@ class HurufSeeder extends Seeder
                 'status' => 'active',
                 'priority' => 'urgent',
                 'product_id' => $product->id,
-                'owner_id' => $owner->id,
+                'lead_id' => $owner->id,
                 'start_date' => '2026-12-01',
-                'target_date' => '2027-04-19',
+                'due_date' => '2027-04-19',
             ]
         );
 
@@ -97,7 +98,7 @@ class HurufSeeder extends Seeder
                 [
                     'title' => $l['title'],
                     'category' => $l['category'],
-                    'created_by' => $owner->id,
+                    'user_id' => $owner->id,
                 ]
             );
         }
@@ -127,7 +128,7 @@ class HurufSeeder extends Seeder
                 [
                     'content' => $n['content'],
                     'is_pinned' => $n['is_pinned'],
-                    'created_by' => $owner->id,
+                    'user_id' => $owner->id,
                 ]
             );
         }
@@ -160,12 +161,12 @@ class HurufSeeder extends Seeder
                     'project_id' => $project->id,
                     'title_ar' => $t['title'],
                     'title_en' => $t['title'],
-                    'description' => $t['description'],
+                    'description_ar' => $t['description'],
                     'status' => $t['status'],
                     'priority' => $t['priority'],
                     'due_date' => $t['due_date'],
                     'product_id' => $product->id,
-                    'created_by' => $owner->id,
+                    'reporter_id' => $owner->id,
                     'assignee_id' => $t['status'] === 'in_progress' ? $owner->id : null,
                 ]
             );
