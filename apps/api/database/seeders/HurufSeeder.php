@@ -156,8 +156,9 @@ class HurufSeeder extends Seeder
 
         foreach ($tasks as $t) {
             Task::updateOrCreate(
-                ['project_id' => $project->id, 'title' => $t['title']],
+                ['project_id' => $project->id, 'title_ar' => $t['title']],
                 [
+                    'title_en' => $t['title'],
                     'description' => $t['description'],
                     'status' => $t['status'],
                     'priority' => $t['priority'],
