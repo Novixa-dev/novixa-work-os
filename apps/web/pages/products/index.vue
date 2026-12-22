@@ -13,8 +13,10 @@ import {
   CheckSquare,
   Sparkles,
   ArrowRight,
-  ArrowLeft
+  ArrowLeft,
+  ChevronDown,
 } from 'lucide-vue-next'
+import type { Component } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useApi } from '~/composables/useApi'
 import { useAuth } from '~/composables/useAuth'
@@ -164,6 +166,38 @@ const statusOptions = [
   { value: 'sunset', label_ar: 'متقاعد (Sunset)', label_en: 'Sunset' },
 ]
 
+// --- Presentation helpers -------------------------------------------------
+
+type BadgeColor = 'slate' | 'blue' | 'teal' | 'amber' | 'rose' | 'emerald' | 'purple'
+
+const lifecycleMeta: Record<string, { ar: string; en: string; color: BadgeColor }> = {
+  active: { ar: 'نشط في السوق', en: 'Active', color: 'emerald' },
+  in_development: { ar: 'قيد التطوير', en: 'In Development', color: 'blue' },
+  active_development: { ar: 'قيد التطوير', en: 'In Development', color: 'blue' },
+  beta: { ar: 'نسخة تجريبية', en: 'Beta', color: 'amber' },
+  ideation: { ar: 'فكرة وتخطيط', en: 'Ideation', color: 'purple' },
+  sunset: { ar: 'متقاعد', en: 'Sunset', color: 'slate' },
+}
+
+/** Human label for a lifecycle value; unknown values fall back to a readable form of the raw value. */
+function lifecycleLabel(status: string): string {
+  const meta = lifecycleMeta[status]
+  if (meta) return locale.value === 'ar' ? meta.ar : meta.en
+  return (status || '—').replace(/_/g, ' ')
+}
+
+function lifecycleColor(status: string): BadgeColor {
+  return lifecycleMeta[status]?.color ?? 'slate'
+}
+
+function secondaryLinks(product: any): { key: string; href: string; label: string; icon: Component }[] {
+  return [
+    { key: 'website', href: product.website_url, label: t('products.website_url'), icon: Globe },
+    { key: 'repo', href: product.repository_url, label: t('products.repo_url'), icon: Code2 },
+    { key: 'docs', href: product.documentation_url, label: t('products.docs_url'), icon: BookOpen },
+  ].filter(l => !!l.href)
+}
+
 const userSelectOptions = computed(() => [
   { value: '', label: locale.value === 'ar' ? 'بدون مالك' : 'No Owner' },
   ...usersList.value.map(u => ({ value: u.id.toString(), label: u.name }))
@@ -177,180 +211,217 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-          <Boxes class="w-7 h-7 text-primary-600 dark:text-primary-400" />
-          {{ t('products.title') }}
-        </h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {{ t('products.subtitle') }}
-        </p>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div class="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500/15 to-brand-teal/10 ring-1 ring-inset ring-primary-500/20 text-primary-600 dark:text-primary-400">
+          <Boxes class="w-6 h-6" aria-hidden="true" />
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
+            {{ t('products.title') }}
+            <span
+              v-if="!loading"
+              class="inline-flex items-center h-6 px-2 rounded-full text-xs font-semibold tabular-nums bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/[0.05] dark:text-slate-300 dark:ring-white/[0.08]"
+            >
+              {{ products.length }}
+            </span>
+          </h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
+            {{ t('products.subtitle') }}
+          </p>
+        </div>
       </div>
 
       <UiButton
         v-if="!auth.isGuest.value"
         variant="primary"
-        class="flex items-center gap-1.5"
         @click="openCreateModal"
       >
-        <Plus class="w-4 h-4" />
+        <Plus class="w-4 h-4" aria-hidden="true" />
         {{ t('products.create_product') }}
       </UiButton>
     </div>
 
     <!-- Filters Bar -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+    <div class="surface flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-2.5">
       <div class="relative flex-1">
-        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2" :class="isRtl ? 'right-3' : 'left-3'" />
+        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" aria-hidden="true" />
         <input
           v-model="searchQuery"
-          type="text"
+          type="search"
           :placeholder="locale === 'ar' ? 'بحث في المنتجات...' : 'Search products...'"
-          class="w-full text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg py-1.5 focus:ring-2 focus:ring-primary-500 focus:outline-none text-slate-900 dark:text-white"
-          :class="isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'"
+          :aria-label="locale === 'ar' ? 'بحث في المنتجات' : 'Search products'"
+          class="field h-10 ps-10 pe-3.5"
           @input="fetchProducts"
         />
       </div>
 
-      <select
-        v-model="selectedStatus"
-        class="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
-        @change="fetchProducts"
-      >
-        <option v-for="st in statusOptions" :key="st.value" :value="st.value">
-          {{ locale === 'ar' ? st.label_ar : st.label_en }}
-        </option>
-      </select>
+      <div class="relative sm:w-56">
+        <select
+          v-model="selectedStatus"
+          class="field h-10 ps-3.5 pe-9 appearance-none cursor-pointer dark:bg-[#0F1628]"
+          :aria-label="locale === 'ar' ? 'تصفية حسب الحالة' : 'Filter by status'"
+          @change="fetchProducts"
+        >
+          <option v-for="st in statusOptions" :key="st.value" :value="st.value">
+            {{ locale === 'ar' ? st.label_ar : st.label_en }}
+          </option>
+        </select>
+        <ChevronDown class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+      </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="py-16 text-center text-slate-400 flex flex-col items-center justify-center">
-      <div class="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-      <p class="text-sm">{{ t('app.loading') }}</p>
+    <!-- Loading (skeleton cards) -->
+    <div v-if="loading" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" role="status" aria-live="polite">
+      <span class="sr-only">{{ t('app.loading') }}</span>
+      <div v-for="n in 3" :key="n" class="surface p-5 space-y-4" aria-hidden="true">
+        <div class="flex items-start justify-between">
+          <div class="skeleton h-12 w-12 rounded-2xl" />
+          <div class="skeleton h-5 w-16 rounded-full" />
+        </div>
+        <div class="skeleton h-5 w-3/5" />
+        <div class="skeleton h-3 w-2/5" />
+        <div class="space-y-2">
+          <div class="skeleton h-3 w-full" />
+          <div class="skeleton h-3 w-4/5" />
+        </div>
+        <div class="skeleton h-16 w-full rounded-xl" />
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div v-else-if="products.length === 0" class="surface border-dashed py-16 px-8 text-center">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/[0.04] ring-1 ring-inset ring-slate-200 dark:ring-white/[0.06]">
+        <Boxes class="w-7 h-7 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+      </div>
+      <h3 class="text-base font-semibold text-slate-800 dark:text-slate-100 mb-1.5">
+        {{ locale === 'ar' ? 'لا توجد منتجات' : 'No products found' }}
+      </h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-5">
+        {{ locale === 'ar' ? 'أضف منتجات نوڤيكسا لربطها بالمشاريع والمهام.' : 'Add Novixa products to link them with projects and tasks.' }}
+      </p>
+      <UiButton v-if="!auth.isGuest.value" variant="primary" @click="openCreateModal">
+        <Plus class="w-4 h-4" aria-hidden="true" />
+        {{ t('products.create_product') }}
+      </UiButton>
     </div>
 
     <!-- Products Grid -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       <UiCard
         v-for="product in products"
         :key="product.id"
-        class="flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all hover:shadow-md"
+        class="group relative flex flex-col hover:border-slate-300 dark:hover:border-white/[0.12] hover:shadow-lift dark:hover:bg-[#0F1628]"
+        body-class="flex-1 flex flex-col !p-5"
       >
-        <div>
+        <!-- Soft brand glow -->
+        <span
+          class="pointer-events-none absolute -top-16 -end-16 h-40 w-40 rounded-full bg-gradient-to-br from-primary-500/20 to-teal-400/10 blur-3xl opacity-60 group-hover:opacity-100 transition-opacity"
+          aria-hidden="true"
+        />
+
+        <div class="relative flex-1">
           <!-- Card Top Bar -->
-          <div class="flex items-start justify-between gap-3 mb-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary-600 to-teal-500 text-white flex items-center justify-center font-bold text-base shadow-sm">
-              {{ (product.name_ar || product.name_en).charAt(0) }}
+          <div class="flex items-start justify-between gap-3 mb-4">
+            <div class="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-500 via-primary-600 to-teal-500 text-white flex items-center justify-center font-bold text-lg shadow-glow">
+              {{ (product.name_ar || product.name_en || '?').charAt(0) }}
+              <span class="absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/20" aria-hidden="true" />
             </div>
-            <div class="flex items-center gap-1.5">
-              <UiBadge :variant="product.lifecycle_status === 'active' ? 'success' : product.lifecycle_status === 'beta' ? 'warning' : 'neutral'">
-                {{ product.lifecycle_status }}
-              </UiBadge>
-            </div>
+            <UiBadge :color="lifecycleColor(product.lifecycle_status)" dot>
+              {{ lifecycleLabel(product.lifecycle_status) }}
+            </UiBadge>
           </div>
 
           <!-- Titles -->
-          <div class="mb-2">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">
-              {{ locale === 'ar' ? (product.name_ar || product.name_en) : (product.name_en || product.name_ar) }}
-            </h3>
-            <span class="text-xs font-mono text-slate-400">#{{ product.slug }}</span>
-          </div>
+          <h3 class="text-[17px] font-bold leading-snug text-slate-900 dark:text-white">
+            {{ locale === 'ar' ? (product.name_ar || product.name_en) : (product.name_en || product.name_ar) }}
+          </h3>
+          <span class="mt-0.5 inline-block text-[11px] font-mono text-slate-400 dark:text-slate-500" dir="ltr">#{{ product.slug }}</span>
 
-          <p class="text-xs text-primary-600 dark:text-teal-400 font-medium mb-2">
+          <p
+            v-if="product.tagline_ar || product.tagline_en"
+            class="mt-2.5 text-[13px] font-semibold text-primary-600 dark:text-teal-300 leading-snug"
+          >
             {{ locale === 'ar' ? (product.tagline_ar || product.tagline_en) : (product.tagline_en || product.tagline_ar) }}
           </p>
 
-          <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-3 mb-4 min-h-[48px]">
+          <p class="mt-2 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-3 min-h-[60px]">
             {{ locale === 'ar' ? (product.description_ar || product.description_en) : (product.description_en || product.description_ar) || '—' }}
           </p>
 
           <!-- External Links -->
-          <div class="flex flex-wrap items-center gap-2 mb-4">
+          <div
+            v-if="product.demo_url || product.website_url || product.repository_url || product.documentation_url"
+            class="flex flex-wrap items-center gap-1.5 mt-4"
+          >
             <a
               v-if="product.demo_url"
               :href="product.demo_url"
               target="_blank"
-              class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-600/15 hover:bg-teal-100 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20 dark:hover:bg-teal-500/15 transition-colors"
             >
-              <Sparkles class="w-3 h-3" />
+              <Sparkles class="w-3.5 h-3.5" aria-hidden="true" />
               {{ t('products.demo_url') }}
-              <ExternalLink class="w-2.5 h-2.5 opacity-70" />
+              <ExternalLink class="w-3 h-3 opacity-60" aria-hidden="true" />
             </a>
             <a
-              v-if="product.website_url"
-              :href="product.website_url"
+              v-for="link in secondaryLinks(product)"
+              :key="link.key"
+              :href="link.href"
               target="_blank"
-              class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:underline"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200/80 hover:bg-slate-200/70 dark:bg-white/[0.04] dark:text-slate-300 dark:ring-white/[0.06] dark:hover:bg-white/[0.08] transition-colors"
             >
-              <Globe class="w-3 h-3" />
-              {{ t('products.website_url') }}
-              <ExternalLink class="w-2.5 h-2.5 opacity-70" />
-            </a>
-            <a
-              v-if="product.repository_url"
-              :href="product.repository_url"
-              target="_blank"
-              class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:underline"
-            >
-              <Code2 class="w-3 h-3" />
-              {{ t('products.repo_url') }}
-              <ExternalLink class="w-2.5 h-2.5 opacity-70" />
-            </a>
-            <a
-              v-if="product.documentation_url"
-              :href="product.documentation_url"
-              target="_blank"
-              class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:underline"
-            >
-              <BookOpen class="w-3 h-3" />
-              {{ t('products.docs_url') }}
-              <ExternalLink class="w-2.5 h-2.5 opacity-70" />
+              <component :is="link.icon" class="w-3.5 h-3.5" aria-hidden="true" />
+              {{ link.label }}
+              <ExternalLink class="w-3 h-3 opacity-60" aria-hidden="true" />
             </a>
           </div>
 
           <!-- Stats Counters -->
-          <div class="grid grid-cols-2 gap-2 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 text-xs mb-3">
-            <div class="flex items-center gap-2">
-              <FolderKanban class="w-4 h-4 text-primary-500 shrink-0" />
-              <div>
-                <div class="text-[10px] text-slate-400 uppercase font-medium">{{ t('products.linked_projects') }}</div>
-                <div class="font-bold text-slate-800 dark:text-slate-200">{{ product.projects_count || 0 }}</div>
+          <div class="grid grid-cols-2 gap-px mt-4 overflow-hidden rounded-xl bg-slate-200/70 dark:bg-white/[0.05] ring-1 ring-slate-200/70 dark:ring-white/[0.05]">
+            <div class="flex items-center gap-2.5 p-3 bg-slate-50 dark:bg-[#0D1322]">
+              <span class="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
+                <FolderKanban class="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">{{ t('products.linked_projects') }}</div>
+                <div class="text-base font-bold tabular-nums text-slate-900 dark:text-white">{{ product.projects_count || 0 }}</div>
               </div>
             </div>
-            <div class="flex items-center gap-2">
-              <CheckSquare class="w-4 h-4 text-teal-500 shrink-0" />
-              <div>
-                <div class="text-[10px] text-slate-400 uppercase font-medium">{{ t('products.linked_tasks') }}</div>
-                <div class="font-bold text-slate-800 dark:text-slate-200">{{ product.tasks_count || 0 }}</div>
+            <div class="flex items-center gap-2.5 p-3 bg-slate-50 dark:bg-[#0D1322]">
+              <span class="h-8 w-8 shrink-0 rounded-lg flex items-center justify-center bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-300">
+                <CheckSquare class="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div class="min-w-0">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 truncate">{{ t('products.linked_tasks') }}</div>
+                <div class="text-base font-bold tabular-nums text-slate-900 dark:text-white">{{ product.tasks_count || 0 }}</div>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Footer -->
-        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs mt-2">
-          <div class="flex items-center gap-1.5">
-            <div class="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center text-[10px]">
+        <div class="relative pt-4 mt-5 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 shrink-0 rounded-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-white/[0.08] dark:to-white/[0.03] text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-white/10 font-bold flex items-center justify-center text-[11px]">
               {{ product.owner?.name?.charAt(0) || '—' }}
             </div>
-            <span class="text-slate-600 dark:text-slate-400 text-xs truncate max-w-[100px]">
+            <span class="text-xs text-slate-600 dark:text-slate-400 truncate">
               {{ product.owner?.name || t('products.owner') }}
             </span>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <UiButton
-              variant="outline"
-              size="sm"
-              class="text-xs py-1 px-2.5 h-auto flex items-center gap-1"
-              @click="viewLinkedWork(product)"
-            >
-              <span>{{ locale === 'ar' ? 'الأعمال والمشاريع' : 'Work & Sprints' }}</span>
-              <component :is="isRtl ? ArrowLeft : ArrowRight" class="w-3 h-3" />
-            </UiButton>
-          </div>
+          <UiButton
+            variant="outline"
+            size="sm"
+            class="shrink-0"
+            @click="viewLinkedWork(product)"
+          >
+            <span>{{ locale === 'ar' ? 'الأعمال والمشاريع' : 'Work & Sprints' }}</span>
+            <component :is="isRtl ? ArrowLeft : ArrowRight" class="w-3.5 h-3.5 transition-transform group-hover:ltr:translate-x-0.5 group-hover:rtl:-translate-x-0.5" aria-hidden="true" />
+          </UiButton>
         </div>
       </UiCard>
     </div>
@@ -471,87 +542,98 @@ onMounted(async () => {
       :title="`${locale === 'ar' ? 'المشاريع والمهام المرتبطة بـ' : 'Linked Work for'} ${selectedProduct ? (locale === 'ar' ? selectedProduct.name_ar : selectedProduct.name_en) : ''}`"
       max-width="3xl"
     >
-      <div v-if="loadingWork" class="py-12 text-center text-slate-400">
-        <div class="w-7 h-7 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-        <p class="text-xs">{{ t('app.loading') }}</p>
+      <div v-if="loadingWork" class="space-y-3" role="status" aria-live="polite">
+        <span class="sr-only">{{ t('app.loading') }}</span>
+        <div v-for="n in 4" :key="n" class="skeleton h-11 w-full rounded-xl" aria-hidden="true" />
       </div>
 
-      <div v-else class="space-y-6">
+      <div v-else class="space-y-7">
         <!-- Linked Projects -->
-        <div>
-          <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-1.5">
-            <FolderKanban class="w-4 h-4 text-primary-600" />
-            {{ t('products.linked_projects') }} ({{ productWork.projects.length }})
+        <section>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+            <span class="h-7 w-7 rounded-lg flex items-center justify-center bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
+              <FolderKanban class="w-4 h-4" aria-hidden="true" />
+            </span>
+            {{ t('products.linked_projects') }}
+            <span class="text-slate-400 tabular-nums">({{ productWork.projects.length }})</span>
           </h4>
-          <div v-if="productWork.projects.length === 0" class="text-xs text-slate-400 py-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg text-center">
+          <div v-if="productWork.projects.length === 0" class="text-xs text-slate-500 dark:text-slate-400 py-6 rounded-xl border-2 border-dashed border-slate-200 dark:border-white/[0.06] text-center">
             {{ locale === 'ar' ? 'لا توجد مشاريع مخصصة لهذا المنتج حالياً.' : 'No active projects linked.' }}
           </div>
-          <div v-else class="space-y-2">
-            <div
+          <ul v-else class="divide-y divide-slate-100 dark:divide-white/[0.05] rounded-xl ring-1 ring-slate-200/80 dark:ring-white/[0.06] overflow-hidden">
+            <li
               v-for="proj in productWork.projects"
               :key="proj.id"
-              class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-xs"
+              class="flex items-center justify-between gap-3 px-3.5 py-3 text-xs bg-white dark:bg-white/[0.02]"
             >
-              <div>
-                <span class="font-mono font-bold text-slate-600 dark:text-slate-300 mr-2">{{ proj.code }}</span>
-                <span class="font-medium text-slate-800 dark:text-slate-200">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="shrink-0 inline-flex items-center h-5 px-1.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300" dir="ltr">{{ proj.code }}</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">
                   {{ locale === 'ar' ? (proj.name_ar || proj.name_en) : (proj.name_en || proj.name_ar) }}
                 </span>
               </div>
-              <div class="flex items-center gap-2">
-                <UiBadge :variant="proj.status === 'active' ? 'success' : 'neutral'">
+              <div class="flex items-center gap-3 shrink-0">
+                <UiBadge :status="proj.status" dot>
                   {{ t(`status.${proj.status}`) }}
                 </UiBadge>
-                <span class="text-slate-400">{{ proj.progress_percentage || 0 }}%</span>
+                <div class="hidden sm:flex items-center gap-2">
+                  <div class="w-16 h-1.5 rounded-full overflow-hidden bg-slate-200/80 dark:bg-white/[0.06]">
+                    <div class="h-full rounded-full bg-primary-500" :style="{ width: `${proj.progress_percentage || 0}%` }" />
+                  </div>
+                  <span class="w-9 text-end font-semibold tabular-nums text-slate-600 dark:text-slate-300" dir="ltr">{{ proj.progress_percentage || 0 }}%</span>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ul>
+        </section>
 
         <!-- Linked Tasks -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <CheckSquare class="w-4 h-4 text-teal-600" />
-              {{ t('products.linked_tasks') }} ({{ productWork.tasks.length }})
+        <section>
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="h-7 w-7 rounded-lg flex items-center justify-center bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-300">
+                <CheckSquare class="w-4 h-4" aria-hidden="true" />
+              </span>
+              {{ t('products.linked_tasks') }}
+              <span class="text-slate-400 tabular-nums">({{ productWork.tasks.length }})</span>
             </h4>
             <UiButton
               v-if="selectedProduct"
               variant="outline"
               size="sm"
-              class="text-xs py-1 px-2 h-auto"
               @click="navigateToTasksForProduct(selectedProduct.id)"
             >
               {{ locale === 'ar' ? 'فتح لوحة المهام' : 'Open Tasks Board' }}
+              <component :is="isRtl ? ArrowLeft : ArrowRight" class="w-3.5 h-3.5" aria-hidden="true" />
             </UiButton>
           </div>
 
-          <div v-if="productWork.tasks.length === 0" class="text-xs text-slate-400 py-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg text-center">
+          <div v-if="productWork.tasks.length === 0" class="text-xs text-slate-500 dark:text-slate-400 py-6 rounded-xl border-2 border-dashed border-slate-200 dark:border-white/[0.06] text-center">
             {{ locale === 'ar' ? 'لا توجد مهام نشطة مرتبطة بهذا المنتج.' : 'No active tasks linked.' }}
           </div>
-          <div v-else class="space-y-1.5 max-h-60 overflow-y-auto pr-1">
-            <div
+          <ul v-else class="divide-y divide-slate-100 dark:divide-white/[0.05] rounded-xl ring-1 ring-slate-200/80 dark:ring-white/[0.06] overflow-hidden max-h-72 overflow-y-auto">
+            <li
               v-for="task in productWork.tasks"
               :key="task.id"
-              class="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-slate-800/40 text-xs"
+              class="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs bg-white dark:bg-white/[0.02]"
             >
-              <div class="flex items-center gap-2 truncate">
-                <span class="font-mono text-[11px] text-slate-500">{{ task.code }}</span>
-                <span class="truncate text-slate-700 dark:text-slate-300">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="shrink-0 font-mono text-[11px] font-semibold text-slate-400 dark:text-slate-500" dir="ltr">{{ task.code }}</span>
+                <span class="truncate text-slate-700 dark:text-slate-200">
                   {{ locale === 'ar' ? (task.title_ar || task.title_en) : (task.title_en || task.title_ar) }}
                 </span>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <UiBadge :variant="task.status === 'done' ? 'success' : 'neutral'">
-                  {{ t(`status.${task.status}`) }}
-                </UiBadge>
-                <span v-if="task.assignee" class="text-slate-400 text-[11px]">
+              <div class="flex items-center gap-2 shrink-0">
+                <span v-if="task.assignee" class="hidden sm:inline text-slate-500 dark:text-slate-400 text-[11px] truncate max-w-[110px]">
                   {{ task.assignee.name }}
                 </span>
+                <UiBadge :status="task.status" dot>
+                  {{ t(`status.${task.status}`) }}
+                </UiBadge>
               </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ul>
+        </section>
       </div>
     </UiModal>
   </div>
