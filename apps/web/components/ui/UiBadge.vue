@@ -15,7 +15,7 @@
 <script setup lang="ts">
 type BadgeColor = 'slate' | 'blue' | 'teal' | 'amber' | 'rose' | 'emerald' | 'purple'
 // Semantic aliases used across pages (e.g. variant="success").
-type BadgeVariant = 'success' | 'info' | 'warning' | 'danger' | 'neutral' | 'purple'
+type BadgeVariant = 'primary' | 'success' | 'info' | 'warning' | 'danger' | 'neutral' | 'purple'
 
 interface Props {
   color?: BadgeColor
@@ -78,6 +78,7 @@ const resolvedColor = computed<BadgeColor>(() => {
 })
 
 const variantColors: Record<BadgeVariant, BadgeColor> = {
+  primary: 'blue',
   success: 'emerald',
   info: 'blue',
   warning: 'amber',
