@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Milestone;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectLink;
