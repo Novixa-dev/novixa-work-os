@@ -82,9 +82,11 @@ class UserController extends Controller
         Notification::create([
             'user_id' => $user->id,
             'type' => 'team_invitation',
-            'title' => 'مرحباً بك في Novixa WorkOS',
-            'body' => 'تم إنشاء حسابك بنجاح. يمكنك الآن استعراض المشاريع والمهام.',
-            'data' => ['role' => $user->role],
+            'title_ar' => 'مرحباً بك في Novixa WorkOS',
+            'title_en' => 'Welcome to Novixa WorkOS',
+            'body_ar' => 'تم إنشاء حسابك بنجاح. يمكنك الآن استعراض المشاريع والمهام.',
+            'body_en' => 'Your account has been created. You can now browse projects and tasks.',
+            'link' => '/dashboard',
         ]);
 
         $emailSent = false;
@@ -182,9 +184,10 @@ class UserController extends Controller
         Notification::create([
             'user_id' => $user->id,
             'type' => 'team_invitation',
-            'title' => 'تم إرسال دعوة دخول / Invitation Sent',
-            'body' => 'تم إرسال رسالة دعوة إلى بريدك الإلكتروني.',
-            'data' => ['invited_by' => $request->user()?->name],
+            'title_ar' => 'تم إرسال دعوة دخول',
+            'title_en' => 'Invitation sent',
+            'body_ar' => 'تم إرسال رسالة دعوة إلى بريدك الإلكتروني.',
+            'body_en' => 'An invitation email has been sent to your inbox.',
         ]);
 
         AuditLog::log('user.invited', $user, [
