@@ -19,8 +19,14 @@ import {
   ArrowLeft,
   ChevronRight,
   ChevronLeft,
-  Briefcase
+  Briefcase,
+  UserRound,
+  Video,
+  MessageCircle,
+  Navigation,
+  Trophy,
 } from 'lucide-vue-next'
+import type { Component } from 'vue'
 import { useI18n } from '~/composables/useI18n'
 import { useApi } from '~/composables/useApi'
 import { useAuth } from '~/composables/useAuth'
@@ -340,276 +346,412 @@ const filteredClients = computed(() => {
   )
 })
 
+// --- Presentation helpers -------------------------------------------------
+
+const tabs = computed<{ id: 'pipeline' | 'clients'; label: string; icon: Component; count: number }[]>(() => [
+  { id: 'pipeline', label: t('crm.pipeline_tab'), icon: TrendingUp, count: opportunities.value.length },
+  { id: 'clients', label: t('crm.clients_tab'), icon: Users, count: clients.value.length },
+])
+
+interface StageStyle { column: string; dot: string }
+
+const defaultStageStyle: StageStyle = {
+  column: 'bg-slate-100/70 ring-slate-200/80 dark:bg-white/[0.02] dark:ring-white/[0.05]',
+  dot: 'bg-slate-400 ring-slate-400/15',
+}
+
+const stageStyles: Record<string, StageStyle> = {
+  lead: { column: 'bg-slate-100/70 ring-slate-200/80 dark:bg-white/[0.02] dark:ring-white/[0.05]', dot: 'bg-slate-400 ring-slate-400/15' },
+  qualified: { column: 'bg-slate-100/70 ring-slate-200/80 dark:bg-white/[0.02] dark:ring-white/[0.05]', dot: 'bg-blue-500 ring-blue-500/15' },
+  proposal: { column: 'bg-slate-100/70 ring-slate-200/80 dark:bg-white/[0.02] dark:ring-white/[0.05]', dot: 'bg-amber-500 ring-amber-500/15' },
+  negotiation: { column: 'bg-slate-100/70 ring-slate-200/80 dark:bg-white/[0.02] dark:ring-white/[0.05]', dot: 'bg-purple-500 ring-purple-500/15' },
+  won: { column: 'bg-emerald-50/70 ring-emerald-200/80 dark:bg-emerald-500/[0.04] dark:ring-emerald-400/15', dot: 'bg-emerald-500 ring-emerald-500/15' },
+  lost: { column: 'bg-slate-100/70 ring-slate-200/80 dark:bg-white/[0.02] dark:ring-white/[0.05]', dot: 'bg-rose-500 ring-rose-500/15' },
+}
+
+function stageMeta(id: string): StageStyle {
+  return stageStyles[id] ?? defaultStageStyle
+}
+
+function sumValues(stages: string[]): number {
+  return opportunities.value
+    .filter(o => stages.includes(o.stage))
+    .reduce((acc, o) => acc + Number(o.estimated_value || 0), 0)
+}
+
+const summaryStats = computed(() => [
+  {
+    key: 'open',
+    label: locale.value === 'ar' ? 'قيمة الفرص المفتوحة' : 'Open pipeline',
+    value: '$' + sumValues(['lead', 'qualified', 'proposal', 'negotiation']).toLocaleString(),
+    icon: TrendingUp,
+    iconClass: 'bg-blue-50 text-blue-600 ring-blue-600/15 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-400/20',
+  },
+  {
+    key: 'won',
+    label: locale.value === 'ar' ? 'قيمة الصفقات الرابحة' : 'Won value',
+    value: '$' + sumValues(['won']).toLocaleString(),
+    icon: Trophy,
+    iconClass: 'bg-emerald-50 text-emerald-600 ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20',
+  },
+  {
+    key: 'deals',
+    label: locale.value === 'ar' ? 'عدد الصفقات' : 'Deals',
+    value: opportunities.value.length,
+    icon: Briefcase,
+    iconClass: 'bg-purple-50 text-purple-600 ring-purple-600/15 dark:bg-purple-500/10 dark:text-purple-300 dark:ring-purple-400/20',
+  },
+  {
+    key: 'clients',
+    label: locale.value === 'ar' ? 'العملاء' : 'Clients',
+    value: clients.value.length,
+    icon: Building2,
+    iconClass: 'bg-teal-50 text-teal-600 ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20',
+  },
+])
+
+const channels: Record<string, { ar: string; en: string; icon: Component; iconClass: string }> = {
+  meeting: { ar: 'اجتماع', en: 'Meeting', icon: Video, iconClass: 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300' },
+  call: { ar: 'مكالمة هاتفية', en: 'Phone call', icon: Phone, iconClass: 'bg-teal-50 text-teal-600 dark:bg-teal-500/15 dark:text-teal-300' },
+  whatsapp: { ar: 'واتساب', en: 'WhatsApp', icon: MessageCircle, iconClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  email: { ar: 'بريد إلكتروني', en: 'Email', icon: Mail, iconClass: 'bg-purple-50 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300' },
+  site_visit: { ar: 'زيارة ميدانية', en: 'Site visit', icon: Navigation, iconClass: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
+}
+
+function channelMeta(channel: string) {
+  const c = channels[channel]
+  if (!c) return { label: (channel || '—').replace(/_/g, ' '), icon: MessageSquare, iconClass: 'bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300' }
+  return { label: locale.value === 'ar' ? c.ar : c.en, icon: c.icon, iconClass: c.iconClass }
+}
+
 onMounted(fetchData)
 </script>
 
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-          <Briefcase class="w-7 h-7 text-primary-600 dark:text-primary-400" />
-          {{ t('crm.title') }}
-        </h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {{ locale === 'ar' ? 'إدارة العملاء والشركات في حضرموت والخليج، وتتبع خط أنابيب الصفقات والفرص' : 'Manage clients and track the deals and opportunities pipeline.' }}
-        </p>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div class="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500/15 to-brand-teal/10 ring-1 ring-inset ring-primary-500/20 text-primary-600 dark:text-primary-400">
+          <Briefcase class="w-6 h-6" aria-hidden="true" />
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white">
+            {{ t('crm.title') }}
+          </h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
+            {{ locale === 'ar' ? 'إدارة العملاء والشركات في حضرموت والخليج، وتتبع خط أنابيب الصفقات والفرص' : 'Manage clients and track the deals and opportunities pipeline.' }}
+          </p>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <UiButton
           v-if="!auth.isGuest.value"
           variant="outline"
-          class="flex items-center gap-1.5"
           @click="openCreateClient"
         >
-          <Building2 class="w-4 h-4" />
+          <Building2 class="w-4 h-4" aria-hidden="true" />
           {{ t('crm.create_client') }}
         </UiButton>
         <UiButton
           v-if="!auth.isGuest.value"
           variant="primary"
-          class="flex items-center gap-1.5"
           @click="openCreateOpp()"
         >
-          <Plus class="w-4 h-4" />
+          <Plus class="w-4 h-4" aria-hidden="true" />
           {{ t('crm.create_opportunity') }}
         </UiButton>
       </div>
     </div>
 
-    <!-- Tabs Navigation -->
-    <div class="flex items-center border-b border-slate-200 dark:border-slate-800 gap-4 text-sm font-medium">
-      <button
-        type="button"
-        class="pb-3 px-1 border-b-2 flex items-center gap-2 transition-colors"
-        :class="activeTab === 'pipeline' ? 'border-primary-600 text-primary-600 dark:text-primary-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
-        @click="activeTab = 'pipeline'"
-      >
-        <TrendingUp class="w-4 h-4" />
-        <span>{{ t('crm.pipeline_tab') }}</span>
-        <span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-          {{ opportunities.length }}
+    <!-- Summary strip -->
+    <div v-if="!loading" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div v-for="s in summaryStats" :key="s.key" class="surface p-4 flex items-center gap-3.5">
+        <span class="h-10 w-10 shrink-0 rounded-xl flex items-center justify-center ring-1 ring-inset" :class="s.iconClass">
+          <component :is="s.icon" class="w-5 h-5" aria-hidden="true" />
         </span>
-      </button>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">{{ s.label }}</div>
+          <div class="text-lg font-bold tabular-nums text-slate-900 dark:text-white truncate" dir="ltr" :style="isRtl ? 'text-align: right' : ''">{{ s.value }}</div>
+        </div>
+      </div>
+    </div>
 
+    <!-- Tabs Navigation -->
+    <div
+      class="inline-flex items-center h-11 p-1 gap-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] ring-1 ring-inset ring-slate-200/80 dark:ring-white/[0.06]"
+      role="tablist"
+      :aria-label="t('crm.title')"
+    >
       <button
+        v-for="tab in tabs"
+        :key="tab.id"
         type="button"
-        class="pb-3 px-1 border-b-2 flex items-center gap-2 transition-colors"
-        :class="activeTab === 'clients' ? 'border-primary-600 text-primary-600 dark:text-primary-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
-        @click="activeTab = 'clients'"
+        role="tab"
+        :aria-selected="activeTab === tab.id"
+        class="h-9 px-4 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all"
+        :class="activeTab === tab.id
+          ? 'bg-white dark:bg-white/[0.1] text-slate-900 dark:text-white shadow-soft'
+          : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
+        @click="activeTab = tab.id"
       >
-        <Users class="w-4 h-4" />
-        <span>{{ t('crm.clients_tab') }}</span>
-        <span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-          {{ clients.length }}
+        <component :is="tab.icon" class="w-4 h-4" aria-hidden="true" />
+        <span>{{ tab.label }}</span>
+        <span
+          class="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums"
+          :class="activeTab === tab.id ? 'bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300' : 'bg-slate-200/70 text-slate-600 dark:bg-white/[0.06] dark:text-slate-400'"
+        >
+          {{ tab.count }}
         </span>
       </button>
     </div>
 
     <!-- Loading -->
-    <div v-if="loading" class="py-16 text-center text-slate-400 flex flex-col items-center justify-center">
-      <div class="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-      <p class="text-sm">{{ t('app.loading') }}</p>
+    <div v-if="loading" class="flex gap-4 overflow-hidden" role="status" aria-live="polite">
+      <span class="sr-only">{{ t('app.loading') }}</span>
+      <div v-for="n in 4" :key="n" class="flex-1 min-w-[260px] rounded-2xl bg-slate-100/70 dark:bg-white/[0.02] p-3 space-y-3" aria-hidden="true">
+        <div class="skeleton h-4 w-24" />
+        <div class="skeleton h-28 w-full rounded-xl" />
+        <div class="skeleton h-28 w-full rounded-xl" />
+      </div>
     </div>
 
     <!-- TAB 1: DEAL PIPELINE KANBAN -->
-    <div v-else-if="activeTab === 'pipeline'" class="overflow-x-auto pb-4">
+    <div v-else-if="activeTab === 'pipeline'" class="overflow-x-auto pb-4 -mx-1 px-1">
       <div class="flex gap-4 min-w-[1200px]">
-        <div
+        <section
           v-for="st in pipelineStages"
           :key="st.id"
-          class="flex-1 bg-slate-50/70 dark:bg-slate-900/60 rounded-xl border p-3 flex flex-col min-w-[260px] max-w-[340px]"
-          :class="st.color"
+          class="flex-1 rounded-2xl p-2.5 flex flex-col min-w-[260px] max-w-[340px] ring-1 ring-inset"
+          :class="stageMeta(st.id).column"
+          :aria-label="locale === 'ar' ? st.label_ar : st.label_en"
         >
           <!-- Stage Header -->
-          <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200 dark:border-slate-800 text-xs">
-            <span class="font-bold text-slate-800 dark:text-slate-200">
-              {{ locale === 'ar' ? st.label_ar : st.label_en }}
-            </span>
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                ${{ getStageTotal(st.id) }}
+          <div class="px-2 pt-1 pb-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="h-2 w-2 shrink-0 rounded-full ring-4" :class="stageMeta(st.id).dot" />
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                  {{ locale === 'ar' ? st.label_ar : st.label_en }}
+                </span>
               </span>
-              <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-medium text-slate-600 dark:text-slate-400">
+              <span class="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[10px] font-bold tabular-nums bg-white dark:bg-white/[0.06] text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200 dark:ring-white/[0.08]">
                 {{ getOppsByStage(st.id).length }}
               </span>
+            </div>
+            <div class="mt-1.5 ps-4 text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400" dir="ltr" :style="isRtl ? 'text-align: right' : ''">
+              ${{ getStageTotal(st.id) }}
             </div>
           </div>
 
           <!-- Stage Opportunity Cards -->
-          <div class="space-y-3 flex-1 overflow-y-auto max-h-[calc(100vh-280px)] pr-1">
+          <div class="space-y-2.5 flex-1 overflow-y-auto max-h-[calc(100vh-300px)]">
             <div
               v-if="getOppsByStage(st.id).length === 0"
-              class="py-8 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg"
+              class="h-24 flex items-center justify-center text-[11px] text-slate-400 dark:text-slate-500 border-2 border-dashed border-slate-200 dark:border-white/[0.06] rounded-xl"
             >
               {{ locale === 'ar' ? 'لا توجد صفقات هنا' : 'No deals' }}
             </div>
 
-            <UiCard
+            <article
               v-for="opp in getOppsByStage(st.id)"
               :key="opp.id"
-              class="p-3 bg-white dark:bg-slate-900 shadow-xs hover:shadow-md transition-shadow"
+              class="p-3.5 rounded-xl bg-white dark:bg-[#0F1628] border border-slate-200/80 dark:border-white/[0.06] shadow-soft dark:shadow-none hover:shadow-card hover:border-slate-300 dark:hover:border-white/[0.12] transition-all"
             >
               <!-- Deal Client -->
-              <div class="text-[11px] font-medium text-primary-600 dark:text-teal-400 mb-1 flex items-center justify-between">
-                <span class="truncate">🏢 {{ locale === 'ar' ? (opp.client?.name_ar || opp.client?.name_en) : (opp.client?.name_en || opp.client?.name_ar) }}</span>
-                <span v-if="opp.product" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="inline-flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-primary-600 dark:text-teal-300">
+                  <Building2 class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span class="truncate">{{ locale === 'ar' ? (opp.client?.name_ar || opp.client?.name_en) : (opp.client?.name_en || opp.client?.name_ar) }}</span>
+                </span>
+                <span v-if="opp.product" class="shrink-0 inline-flex items-center h-5 px-1.5 rounded text-[10px] font-mono font-medium bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300" dir="ltr">
                   {{ opp.product.slug }}
                 </span>
               </div>
 
               <!-- Deal Title -->
-              <h4 class="text-xs font-bold text-slate-900 dark:text-white mb-2 leading-snug">
+              <h4 class="text-[13px] font-bold text-slate-900 dark:text-white leading-snug mb-3">
                 {{ locale === 'ar' ? (opp.title_ar || opp.title_en) : (opp.title_en || opp.title_ar) }}
               </h4>
 
               <!-- Value & Currency -->
-              <div class="flex items-center justify-between text-xs font-mono font-bold text-slate-800 dark:text-slate-200 mb-3 bg-slate-50 dark:bg-slate-800/60 p-1.5 rounded">
-                <span class="flex items-center gap-1">
-                  <DollarSign class="w-3.5 h-3.5 text-emerald-600" />
+              <div class="flex items-baseline justify-between gap-2 mb-3 px-2.5 py-2 rounded-lg bg-emerald-50/60 dark:bg-emerald-500/[0.06] ring-1 ring-inset ring-emerald-600/10 dark:ring-emerald-400/10" dir="ltr">
+                <span class="flex items-center gap-1 text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                  <DollarSign class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                   {{ opp.estimated_value ? Number(opp.estimated_value).toLocaleString() : '0' }}
                 </span>
-                <span class="text-[10px] text-slate-500">{{ opp.currency || 'USD' }}</span>
+                <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{{ opp.currency || 'USD' }}</span>
               </div>
 
               <!-- Won Delivery Project Conversion -->
               <div v-if="opp.stage === 'won'" class="mb-3">
-                <div v-if="opp.won_delivery_project_id" class="p-2 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] flex items-center gap-1.5">
-                  <CheckCircle2 class="w-4 h-4 text-emerald-600 shrink-0" />
+                <div v-if="opp.won_delivery_project_id" class="px-2.5 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-inset ring-emerald-600/15 dark:ring-emerald-400/20 text-[11px] font-semibold flex items-center gap-1.5">
+                  <CheckCircle2 class="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{{ locale === 'ar' ? 'تم إنشاء مشروع التسليم بنجاح' : 'Delivery project active' }}</span>
                 </div>
-                <UiButton
+                <button
                   v-else-if="!auth.isGuest.value"
-                  variant="primary"
-                  size="sm"
-                  class="w-full text-xs py-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 flex items-center justify-center gap-1.5"
+                  type="button"
+                  class="w-full h-8 inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-soft transition-all"
                   @click="openConvertModal(opp)"
                 >
-                  <Rocket class="w-3.5 h-3.5" />
+                  <Rocket class="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{{ t('crm.convert_to_project') }}</span>
-                </UiButton>
+                </button>
               </div>
 
               <!-- Footer with owner & stage shifters -->
-              <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                <div class="flex items-center gap-1">
-                  <div class="w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center text-[9px]">
+              <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-white/[0.06]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <div class="w-6 h-6 shrink-0 rounded-full bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-200 font-bold flex items-center justify-center text-[10px]" aria-hidden="true">
                     {{ opp.owner?.name?.charAt(0) || 'U' }}
                   </div>
-                  <span class="text-slate-500 text-[10px] truncate max-w-[80px]">
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     {{ opp.owner?.name }}
                   </span>
                 </div>
 
                 <!-- Shift Stage Buttons -->
-                <div class="flex items-center gap-1">
-                  <!-- Previous stage -->
+                <div class="flex items-center gap-0.5 shrink-0">
                   <button
                     v-if="pipelineStages.findIndex(s => s.id === opp.stage) > 0"
                     type="button"
-                    class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700"
+                    class="icon-btn-sm h-7 w-7"
                     :title="locale === 'ar' ? 'المرحلة السابقة' : 'Previous Stage'"
+                    :aria-label="locale === 'ar' ? 'المرحلة السابقة' : 'Previous Stage'"
                     @click="updateOppStage(opp, pipelineStages[pipelineStages.findIndex(s => s.id === opp.stage) - 1].id)"
                   >
-                    <component :is="isRtl ? ChevronRight : ChevronLeft" class="w-3 h-3" />
+                    <component :is="isRtl ? ChevronRight : ChevronLeft" class="w-4 h-4" aria-hidden="true" />
                   </button>
-                  <!-- Next stage -->
                   <button
                     v-if="pipelineStages.findIndex(s => s.id === opp.stage) < pipelineStages.length - 1"
                     type="button"
-                    class="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700"
+                    class="icon-btn-sm h-7 w-7"
                     :title="locale === 'ar' ? 'المرحلة التالية' : 'Next Stage'"
+                    :aria-label="locale === 'ar' ? 'المرحلة التالية' : 'Next Stage'"
                     @click="updateOppStage(opp, pipelineStages[pipelineStages.findIndex(s => s.id === opp.stage) + 1].id)"
                   >
-                    <component :is="isRtl ? ChevronLeft : ChevronRight" class="w-3 h-3" />
+                    <component :is="isRtl ? ChevronLeft : ChevronRight" class="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
-            </UiCard>
+            </article>
           </div>
-        </div>
+        </section>
       </div>
     </div>
 
     <!-- TAB 2: CLIENTS DIRECTORY -->
-    <div v-else class="space-y-4">
+    <div v-else class="space-y-5">
       <!-- Search -->
-      <div class="relative max-w-md">
-        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2" :class="isRtl ? 'right-3' : 'left-3'" />
-        <input
-          v-model="searchQuery"
-          type="text"
-          :placeholder="locale === 'ar' ? 'بحث في العملاء والمؤسسات...' : 'Search clients...'"
-          class="w-full text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg py-1.5 focus:ring-2 focus:ring-primary-500 focus:outline-none text-slate-900 dark:text-white"
-          :class="isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'"
-        />
+      <div class="surface p-2.5">
+        <div class="relative">
+          <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" aria-hidden="true" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            :placeholder="locale === 'ar' ? 'بحث في العملاء والمؤسسات...' : 'Search clients...'"
+            :aria-label="locale === 'ar' ? 'بحث في العملاء' : 'Search clients'"
+            class="field h-10 ps-10 pe-3.5"
+          />
+        </div>
+      </div>
+
+      <!-- Empty -->
+      <div v-if="filteredClients.length === 0" class="surface border-dashed py-16 px-8 text-center">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/[0.04] ring-1 ring-inset ring-slate-200 dark:ring-white/[0.06]">
+          <Users class="w-7 h-7 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+        </div>
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">
+          {{ searchQuery
+            ? (locale === 'ar' ? 'لا توجد نتائج مطابقة لبحثك.' : 'No clients match your search.')
+            : (locale === 'ar' ? 'لا يوجد عملاء بعد.' : 'No clients yet.') }}
+        </p>
       </div>
 
       <!-- Clients Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         <UiCard
           v-for="client in filteredClients"
           :key="client.id"
-          class="flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all hover:shadow-md"
+          class="group flex flex-col hover:border-slate-300 dark:hover:border-white/[0.12] hover:shadow-lift dark:hover:bg-[#0F1628]"
+          body-class="flex-1 flex flex-col !p-5"
         >
-          <div>
-            <div class="flex items-start justify-between gap-2 mb-2">
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">
-                {{ locale === 'ar' ? (client.name_ar || client.name_en) : (client.name_en || client.name_ar) }}
-              </h3>
-              <span v-if="client.city" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center gap-1 shrink-0">
-                <MapPin class="w-2.5 h-2.5 text-slate-400" />
-                {{ client.city }}
-              </span>
+          <div class="flex-1">
+            <div class="flex items-start gap-3 mb-4">
+              <div class="w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-slate-100 to-slate-200 dark:from-white/[0.08] dark:to-white/[0.03] ring-1 ring-inset ring-slate-200 dark:ring-white/10 text-slate-700 dark:text-slate-200 font-bold flex items-center justify-center text-base" aria-hidden="true">
+                {{ (client.name_ar || client.name_en || '?').charAt(0) }}
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-[15px] font-bold leading-snug text-slate-900 dark:text-white">
+                  {{ locale === 'ar' ? (client.name_ar || client.name_en) : (client.name_en || client.name_ar) }}
+                </h3>
+                <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span v-if="client.industry" class="inline-flex items-center h-5 px-1.5 rounded text-[11px] font-semibold bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-teal-300">
+                    {{ client.industry }}
+                  </span>
+                  <span v-if="client.city" class="inline-flex items-center gap-1 h-5 px-1.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-400">
+                    <MapPin class="w-3 h-3" aria-hidden="true" />
+                    {{ client.city }}
+                  </span>
+                </div>
+              </div>
             </div>
-
-            <p v-if="client.industry" class="text-xs text-primary-600 dark:text-teal-400 font-medium mb-3">
-              {{ client.industry }}
-            </p>
 
             <!-- Contacts info -->
-            <div class="space-y-1.5 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 mb-4">
-              <div v-if="client.primary_contact?.name" class="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <Users class="w-3.5 h-3.5 text-slate-400" />
-                <span>{{ client.primary_contact.name }} ({{ client.primary_contact.job_title || 'جهة الاتصال' }})</span>
+            <dl
+              v-if="client.primary_contact?.name || client.primary_contact?.phone || client.primary_contact?.email"
+              class="space-y-2 text-xs rounded-xl bg-slate-50 dark:bg-white/[0.025] ring-1 ring-inset ring-slate-100 dark:ring-white/[0.04] p-3"
+            >
+              <div v-if="client.primary_contact?.name" class="flex items-center gap-2">
+                <dt class="sr-only">{{ locale === 'ar' ? 'جهة الاتصال' : 'Contact' }}</dt>
+                <UserRound class="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                <dd class="min-w-0 truncate">
+                  <span class="font-semibold text-slate-800 dark:text-slate-100">{{ client.primary_contact.name }}</span>
+                  <span class="text-slate-500 dark:text-slate-400"> · {{ client.primary_contact.job_title || (locale === 'ar' ? 'جهة الاتصال' : 'Contact') }}</span>
+                </dd>
               </div>
-              <div v-if="client.primary_contact?.phone" class="flex items-center gap-1.5 text-[11px]">
-                <Phone class="w-3.5 h-3.5 text-slate-400" />
-                <span dir="ltr">{{ client.primary_contact.phone }}</span>
+              <div v-if="client.primary_contact?.phone" class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <dt class="sr-only">{{ locale === 'ar' ? 'الهاتف' : 'Phone' }}</dt>
+                <Phone class="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                <dd class="tabular-nums" dir="ltr">{{ client.primary_contact.phone }}</dd>
               </div>
-              <div v-if="client.primary_contact?.email" class="flex items-center gap-1.5 text-[11px]">
-                <Mail class="w-3.5 h-3.5 text-slate-400" />
-                <span>{{ client.primary_contact.email }}</span>
+              <div v-if="client.primary_contact?.email" class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <dt class="sr-only">{{ locale === 'ar' ? 'البريد' : 'Email' }}</dt>
+                <Mail class="w-3.5 h-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                <dd class="truncate" dir="ltr">{{ client.primary_contact.email }}</dd>
               </div>
-            </div>
+            </dl>
+            <p v-else class="text-xs text-slate-400 dark:text-slate-500 italic">
+              {{ locale === 'ar' ? 'لا توجد بيانات اتصال.' : 'No contact details.' }}
+            </p>
           </div>
 
           <!-- Footer Actions -->
-          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-            <span class="text-slate-500 text-[11px]">
-              {{ t('crm.account_manager') }}: {{ client.account_manager?.name || '—' }}
+          <div class="pt-4 mt-5 border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5 min-w-0 text-[11px] text-slate-500 dark:text-slate-400">
+              <Briefcase class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span class="sr-only">{{ t('crm.account_manager') }}:</span>
+              <span class="truncate" :title="t('crm.account_manager')">{{ client.account_manager?.name || '—' }}</span>
             </span>
 
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
               <UiButton
                 variant="outline"
                 size="sm"
-                class="text-xs py-1 px-2 h-auto flex items-center gap-1"
                 @click="openInteractionHistory(client)"
               >
-                <MessageSquare class="w-3 h-3" />
+                <MessageSquare class="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{{ t('crm.interactions') }}</span>
               </UiButton>
               <UiButton
                 v-if="!auth.isGuest.value"
                 variant="primary"
                 size="sm"
-                class="text-xs py-1 px-2 h-auto"
                 @click="openCreateOpp(client.id)"
               >
-                <Plus class="w-3 h-3" />
+                <Plus class="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{{ locale === 'ar' ? 'صفقة' : 'Deal' }}</span>
               </UiButton>
             </div>
@@ -844,11 +986,13 @@ onMounted(fetchData)
       :title="`${t('crm.interactions')} — ${selectedClient ? (locale === 'ar' ? selectedClient.name_ar : selectedClient.name_en) : ''}`"
       max-width="2xl"
     >
-      <div class="space-y-6">
+      <div class="space-y-7">
         <!-- Log new interaction form -->
-        <form class="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-lg border border-slate-100 dark:border-slate-800 space-y-3" @submit.prevent="handleAddInteraction">
-          <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <Plus class="w-3.5 h-3.5 text-primary-600" />
+        <form class="rounded-2xl bg-slate-50 dark:bg-white/[0.025] ring-1 ring-inset ring-slate-200/70 dark:ring-white/[0.05] p-4 space-y-3.5" @submit.prevent="handleAddInteraction">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-2">
+            <span class="h-6 w-6 rounded-md flex items-center justify-center bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-300">
+              <Plus class="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
             {{ t('crm.add_interaction') }}
           </h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -875,49 +1019,60 @@ onMounted(fetchData)
             :rows="2"
             required
           />
-          <div class="flex items-center justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <UiInput
               v-model="interactionForm.next_follow_up_date"
               type="date"
               :label="t('crm.next_follow_up')"
-              class="w-48 text-xs"
+              class="sm:w-52"
             />
-            <UiButton type="submit" variant="primary" size="sm" :disabled="submitting">
-              {{ submitting ? t('app.loading') : (locale === 'ar' ? 'تسجيل الملاحظة' : 'Log Note') }}
+            <UiButton type="submit" variant="primary" :loading="submitting">
+              {{ locale === 'ar' ? 'تسجيل الملاحظة' : 'Log Note' }}
             </UiButton>
           </div>
         </form>
 
         <!-- Timeline of past interactions -->
-        <div class="space-y-3">
-          <h4 class="text-xs font-bold text-slate-800 dark:text-slate-200">
+        <section>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100 mb-4">
             {{ locale === 'ar' ? 'سجل التواصل والمتابعات السابقة' : 'Past Interactions Log' }}
           </h4>
-          <div v-if="loadingInteractions" class="py-6 text-center text-slate-400">
-            <div class="w-5 h-5 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-1"></div>
-            <p class="text-xs">{{ t('app.loading') }}</p>
+          <div v-if="loadingInteractions" class="space-y-3" role="status" aria-live="polite">
+            <span class="sr-only">{{ t('app.loading') }}</span>
+            <div v-for="n in 3" :key="n" class="skeleton h-16 w-full rounded-xl" aria-hidden="true" />
           </div>
-          <div v-else-if="clientInteractions.length === 0" class="py-6 text-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/40 rounded-lg">
+          <div v-else-if="clientInteractions.length === 0" class="py-8 text-center text-xs text-slate-500 dark:text-slate-400 rounded-xl border-2 border-dashed border-slate-200 dark:border-white/[0.06]">
             {{ locale === 'ar' ? 'لا توجد تسجيلات تواصل سابقة لهذا العميل.' : 'No interactions recorded yet.' }}
           </div>
-          <div v-else class="space-y-2 max-h-72 overflow-y-auto pr-1">
-            <div
-              v-for="item in clientInteractions"
+          <ol v-else class="max-h-80 overflow-y-auto pe-1">
+            <li
+              v-for="(item, idx) in clientInteractions"
               :key="item.id"
-              class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs"
+              class="relative flex gap-3 pb-4 last:pb-0"
             >
-              <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
-                <span class="font-bold text-primary-600 dark:text-teal-400 uppercase">{{ item.channel }}</span>
-                <span>{{ item.interaction_date }}</span>
+              <span
+                v-if="idx < clientInteractions.length - 1"
+                class="absolute top-9 bottom-0 start-[15px] w-px bg-slate-200 dark:bg-white/[0.07]"
+                aria-hidden="true"
+              />
+              <span class="relative h-8 w-8 shrink-0 rounded-full flex items-center justify-center ring-4 ring-white dark:ring-[#0D1322]" :class="channelMeta(item.channel).iconClass">
+                <component :is="channelMeta(item.channel).icon" class="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div class="flex-1 min-w-0 rounded-xl bg-white dark:bg-white/[0.025] ring-1 ring-inset ring-slate-200/80 dark:ring-white/[0.05] px-3.5 py-2.5 text-xs">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="font-bold text-slate-800 dark:text-slate-100">{{ channelMeta(item.channel).label }}</span>
+                  <span class="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums" dir="ltr">{{ item.interaction_date }}</span>
+                </div>
+                <p class="text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">{{ item.notes }}</p>
+                <div v-if="item.next_follow_up_date" class="mt-2 inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20">
+                  <Calendar class="w-3 h-3" aria-hidden="true" />
+                  <span>{{ t('crm.next_follow_up') }}:</span>
+                  <span class="tabular-nums" dir="ltr">{{ item.next_follow_up_date }}</span>
+                </div>
               </div>
-              <p class="text-slate-700 dark:text-slate-300 whitespace-pre-line">{{ item.notes }}</p>
-              <div v-if="item.next_follow_up_date" class="mt-2 text-[10px] text-amber-600 dark:text-amber-400 flex items-center gap-1">
-                <Calendar class="w-3 h-3" />
-                <span>{{ t('crm.next_follow_up') }}: {{ item.next_follow_up_date }}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+            </li>
+          </ol>
+        </section>
       </div>
     </UiModal>
   </div>
