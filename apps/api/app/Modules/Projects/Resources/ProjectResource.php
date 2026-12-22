@@ -56,6 +56,7 @@ class ProjectResource extends JsonResource
             'milestones' => $this->whenLoaded('milestones', fn () => MilestoneResource::collection($this->milestones)),
             'sprints' => $this->whenLoaded('sprints', fn () => SprintResource::collection($this->sprints)),
             'tasks_count' => $this->whenCounted('tasks'),
+            'completed_tasks_count' => $this->whenCounted('completed_tasks'),
             'start_date' => $this->start_date?->format('Y-m-d'),
             'due_date' => $this->due_date?->format('Y-m-d'),
             'progress_percentage' => (int) $this->progress_percentage,

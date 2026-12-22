@@ -27,8 +27,11 @@ class ProjectController extends Controller
 
         $query = Project::query()
             ->visibleTo($request->user())
-            ->with(['lead', 'product', 'client'])
-            ->withCount('tasks');
+            ->with(['lead', 'product', 'client', 'milestones'])
+            ->withCount([
+                'tasks as tasks_count' => fn ($q) => $q->where('status', '!=', 'cancelled'),
+                'tasks as completed_tasks_count' => fn ($q) => $q->where('status', 'done'),
+            ]);
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
