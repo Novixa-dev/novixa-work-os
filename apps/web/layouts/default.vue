@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-slate-50 dark:bg-slate-950 flex">
+  <div class="min-h-screen bg-[#F6F8FB] dark:bg-[#070B14] flex">
     <!-- Sidebar -->
     <AppSidebar
       :mobile-open="mobileOpen"
@@ -16,8 +16,8 @@
         @open-notifications="notificationsOpen = true"
       />
 
-      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-        <div :key="refreshKey">
+      <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 max-w-[1440px] w-full mx-auto">
+        <div :key="refreshKey" class="animate-fade-in">
           <slot />
         </div>
       </main>

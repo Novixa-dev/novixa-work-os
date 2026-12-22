@@ -1,10 +1,10 @@
 <template>
   <div
-    class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm transition-shadow hover:shadow-md/50 overflow-hidden"
+    class="bg-white dark:bg-[#0D1322] border border-slate-200/80 dark:border-white/[0.06] rounded-2xl shadow-soft dark:shadow-none transition-[box-shadow,border-color] duration-200 overflow-hidden"
   >
     <div
       v-if="$slots.header || title"
-      class="px-5 py-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between"
+      class="px-5 py-4 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-3"
     >
       <slot name="header">
         <div>
@@ -23,7 +23,7 @@
 
     <div
       v-if="$slots.footer"
-      class="px-5 py-3 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-500 flex items-center justify-between"
+      class="px-5 py-3 bg-slate-50/70 dark:bg-white/[0.02] border-t border-slate-100 dark:border-white/[0.06] text-xs text-slate-500 flex items-center justify-between"
     >
       <slot name="footer" />
     </div>

@@ -15,7 +15,7 @@
       >
         <!-- Backdrop -->
         <div
-          class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
+          class="fixed inset-0 bg-slate-950/70 backdrop-blur-[6px] transition-opacity"
           @click="close"
         />
 
@@ -26,13 +26,13 @@
           aria-modal="true"
           :aria-labelledby="titleId"
           tabindex="-1"
-          class="relative w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-10 overflow-hidden transform transition-all my-8"
+          class="relative w-full bg-white dark:bg-[#0D1322] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-2xl dark:shadow-black/50 z-10 overflow-hidden transform transition-all my-8 animate-fade-in"
           :class="maxWidthClasses[maxWidth]"
         >
           <!-- Header -->
           <div
             v-if="title || $slots.header"
-            class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between"
+            class="px-6 py-4 border-b border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-4"
           >
             <slot name="header">
               <div>
@@ -42,7 +42,7 @@
             </slot>
             <button
               type="button"
-              class="rounded-lg p-1 text-slate-400 hover:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              class="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
               @click="close"
             >
               <span class="sr-only">{{ isRtl ? 'إغلاق' : 'Close' }}</span>
@@ -60,7 +60,7 @@
           <!-- Footer -->
           <div
             v-if="$slots.footer"
-            class="px-6 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5"
+            class="px-6 py-3.5 bg-slate-50/70 dark:bg-white/[0.02] border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-end gap-2.5"
           >
             <slot name="footer" />
           </div>

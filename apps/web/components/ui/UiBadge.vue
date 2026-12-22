@@ -1,8 +1,8 @@
 <template>
   <span
     :class="[
-      'inline-flex items-center font-medium select-none',
-      size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs',
+      'inline-flex items-center font-semibold whitespace-nowrap leading-5 select-none',
+      size === 'sm' ? 'px-2 text-[11px]' : 'px-2.5 py-0.5 text-xs',
       rounded ? 'rounded-full' : 'rounded-md',
       colorClasses[resolvedColor],
     ]"
@@ -14,9 +14,12 @@
 
 <script setup lang="ts">
 type BadgeColor = 'slate' | 'blue' | 'teal' | 'amber' | 'rose' | 'emerald' | 'purple'
+// Semantic aliases used across pages (e.g. variant="success").
+type BadgeVariant = 'success' | 'info' | 'warning' | 'danger' | 'neutral' | 'purple'
 
 interface Props {
   color?: BadgeColor
+  variant?: BadgeVariant
   status?: string
   priority?: string
   size?: 'sm' | 'md'
@@ -51,6 +54,7 @@ const resolvedColor = computed<BadgeColor>(() => {
       case 'active':
         return 'blue'
       case 'in_review':
+      case 'on_hold':
       case 'proposal':
       case 'negotiation':
         return 'amber'
@@ -68,17 +72,28 @@ const resolvedColor = computed<BadgeColor>(() => {
     }
   }
 
+  if (props.variant) return variantColors[props.variant]
+
   return props.color
 })
 
+const variantColors: Record<BadgeVariant, BadgeColor> = {
+  success: 'emerald',
+  info: 'blue',
+  warning: 'amber',
+  danger: 'rose',
+  neutral: 'slate',
+  purple: 'purple',
+}
+
 const colorClasses: Record<BadgeColor, string> = {
-  slate: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700',
-  blue: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-900',
-  teal: 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200/60 dark:border-teal-900',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/60 dark:border-amber-900',
-  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200/60 dark:border-rose-900',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-900',
-  purple: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-900',
+  slate: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/[0.05] dark:text-slate-300 dark:ring-white/[0.08]',
+  blue: 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/15 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-400/20',
+  teal: 'bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20',
+  amber: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20',
+  rose: 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/15 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-400/20',
+  emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20',
+  purple: 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-600/15 dark:bg-purple-500/10 dark:text-purple-300 dark:ring-purple-400/20',
 }
 
 const dotClasses: Record<BadgeColor, string> = {

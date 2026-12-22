@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --bg-canvas: #F8FAFC;
+    --bg-canvas: #F6F8FB;
     --bg-surface: #FFFFFF;
     --bg-subtle: #F1F5F9;
     --border-subtle: #E2E8F0;
@@ -12,23 +12,26 @@
     --text-primary: #0F172A;
     --text-secondary: #475569;
     --text-muted: #94A3B8;
+    color-scheme: light;
   }
 
   .dark {
-    --bg-canvas: #090D16;
-    --bg-surface: #0F172A;
-    --bg-subtle: #1E293B;
-    --border-subtle: #1E293B;
-    --border-strong: #334155;
-    --text-primary: #F8FAFC;
+    --bg-canvas: #070B14;
+    --bg-surface: #0D1322;
+    --bg-subtle: #151D2E;
+    --border-subtle: #1A2336;
+    --border-strong: #2A3650;
+    --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
     --text-muted: #64748B;
+    color-scheme: dark;
   }
 
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -38,16 +41,82 @@
     min-height: 100vh;
   }
 
+  /* Latin-first font stack when the interface is in English. */
+  html[lang='en'] body {
+    font-family: 'Inter', 'IBM Plex Sans Arabic', 'Cairo', sans-serif;
+  }
+
+  /* Consistent, clearly visible keyboard focus across custom controls (WCAG 2.4.7 / 2.4.11). */
+  :where(a, button, [role='button'], [tabindex]:not([tabindex='-1']), summary):focus-visible {
+    outline: 2px solid #3B82F6;
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
   /* Direction-aware tabular numbers for dates and codes */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
+@layer components {
+  /* Base surface for panels, toolbars and cards. */
+  .surface {
+    @apply bg-white dark:bg-[#0D1322] border border-slate-200/80 dark:border-white/[0.06] rounded-2xl shadow-soft dark:shadow-none;
+  }
+
+  /* Square icon-only action button (always pair with an aria-label). */
+  .icon-btn {
+    @apply inline-flex items-center justify-center h-9 w-9 rounded-lg text-slate-500 dark:text-slate-400
+      hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]
+      transition-colors duration-150;
+  }
+
+  .icon-btn-sm {
+    @apply inline-flex items-center justify-center h-8 w-8 rounded-lg text-slate-400 dark:text-slate-500
+      hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-white/[0.06]
+      transition-colors duration-150;
+  }
+
+  /* Native select / input used in filter toolbars. */
+  .field {
+    @apply w-full text-sm bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/[0.08] rounded-xl
+      text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500
+      hover:border-slate-300 dark:hover:border-white/[0.14]
+      focus:outline-none focus:ring-4 focus:ring-primary-500/15 focus:border-primary-500 dark:focus:border-primary-500
+      transition-[border-color,box-shadow] duration-150;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-md bg-slate-200/70 dark:bg-white/[0.05];
+  }
+
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/40 dark:via-white/[0.06] to-transparent;
+    animation: shimmer 1.6s infinite;
+  }
+
+  [dir='rtl'] .skeleton::after {
+    animation-direction: reverse;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+::selection {
+  background: rgb(37 99 235 / 0.85);
+  color: #fff;
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -55,12 +124,15 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.5);
+  background-clip: padding-box;
 }
 
 @media (prefers-reduced-motion: reduce) {
