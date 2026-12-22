@@ -17,7 +17,11 @@ import {
   ArrowLeft,
   LayoutGrid,
   List as ListIcon,
-  CheckSquare
+  CheckSquare,
+  ChevronDown,
+  Flame,
+  Building2,
+  Boxes,
 } from 'lucide-vue-next'
 import { useI18n } from '~/composables/useI18n'
 import { useApi } from '~/composables/useApi'
@@ -268,6 +272,17 @@ async function toggleArchiveProject(project: any) {
   }
 }
 
+// Presentational: thin status-tinted accent line at the top of each project card.
+function accentByStatus(status: string): string {
+  switch (status) {
+    case 'active': return 'via-primary-500'
+    case 'completed': return 'via-emerald-500'
+    case 'on_hold': return 'via-amber-500'
+    case 'planning': return 'via-teal-500'
+    default: return 'via-slate-400'
+  }
+}
+
 function navigateToTasks(projectId: number) {
   router.push({ path: '/tasks', query: { project_id: projectId.toString() } })
 }
@@ -317,171 +332,246 @@ onMounted(async () => {
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-          <FolderKanban class="w-7 h-7 text-primary-600 dark:text-primary-400" />
-          {{ t('projects.title') }}
-        </h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {{ locale === 'ar' ? 'إدارة مشاريع نوفيكسا، مبادرات التسليم، وتتبع الإنجاز والمحطات الرئيسية' : 'Manage Novixa delivery initiatives, product sprints, and track milestones.' }}
-        </p>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="flex items-start gap-3.5">
+        <div class="hidden sm:flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary-500/15 to-brand-teal/10 ring-1 ring-inset ring-primary-500/20 text-primary-600 dark:text-primary-400">
+          <FolderKanban class="w-6 h-6" aria-hidden="true" />
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
+            {{ t('projects.title') }}
+            <span
+              v-if="!loading"
+              class="inline-flex items-center h-6 px-2 rounded-full text-xs font-semibold tabular-nums bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-white/[0.05] dark:text-slate-300 dark:ring-white/[0.08]"
+            >
+              {{ projectsTotal }}
+            </span>
+          </h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
+            {{ locale === 'ar' ? 'إدارة مشاريع نوفيكسا، مبادرات التسليم، وتتبع الإنجاز والمحطات الرئيسية' : 'Manage Novixa delivery initiatives, product sprints, and track milestones.' }}
+          </p>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <!-- View mode switcher -->
-        <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg border border-slate-200 dark:border-slate-700">
+        <div
+          class="flex items-center h-10 p-1 rounded-xl bg-slate-100 dark:bg-white/[0.04] ring-1 ring-inset ring-slate-200/80 dark:ring-white/[0.06]"
+          role="group"
+          :aria-label="locale === 'ar' ? 'طريقة العرض' : 'View mode'"
+        >
           <button
             type="button"
-            class="p-1.5 rounded-md transition-colors"
-            :class="viewMode === 'grid' ? 'bg-white dark:bg-slate-700 text-primary-600 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
+            class="h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all"
+            :class="viewMode === 'grid' ? 'bg-white dark:bg-white/[0.1] text-primary-600 dark:text-white shadow-soft' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
             :title="locale === 'ar' ? 'عرض شبكي' : 'Grid View'"
+            :aria-label="locale === 'ar' ? 'عرض شبكي' : 'Grid View'"
+            :aria-pressed="viewMode === 'grid'"
             @click="viewMode = 'grid'"
           >
-            <LayoutGrid class="w-4 h-4" />
+            <LayoutGrid class="w-4 h-4" aria-hidden="true" />
           </button>
           <button
             type="button"
-            class="p-1.5 rounded-md transition-colors"
-            :class="viewMode === 'table' ? 'bg-white dark:bg-slate-700 text-primary-600 shadow-sm' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
+            class="h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all"
+            :class="viewMode === 'table' ? 'bg-white dark:bg-white/[0.1] text-primary-600 dark:text-white shadow-soft' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
             :title="locale === 'ar' ? 'عرض جدول' : 'Table View'"
+            :aria-label="locale === 'ar' ? 'عرض جدول' : 'Table View'"
+            :aria-pressed="viewMode === 'table'"
             @click="viewMode = 'table'"
           >
-            <ListIcon class="w-4 h-4" />
+            <ListIcon class="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         <UiButton
           v-if="!auth.isGuest.value"
           variant="primary"
-          class="flex items-center gap-1.5"
           @click="openCreateModal"
         >
-          <Plus class="w-4 h-4" />
+          <Plus class="w-4 h-4" aria-hidden="true" />
           {{ t('projects.create_project') }}
         </UiButton>
       </div>
     </div>
 
     <!-- Filters Bar -->
-    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+    <div class="surface flex flex-col md:flex-row items-stretch md:items-center gap-2.5 p-2.5">
       <div class="relative flex-1">
-        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2" :class="isRtl ? 'right-3' : 'left-3'" />
+        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" aria-hidden="true" />
         <input
           v-model="searchQuery"
-          type="text"
+          type="search"
           :placeholder="locale === 'ar' ? 'بحث بالاسم، الرمز...' : 'Search by name, code...'"
-          class="w-full text-sm bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg py-1.5 focus:ring-2 focus:ring-primary-500 focus:outline-none text-slate-900 dark:text-white"
-          :class="isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'"
+          :aria-label="locale === 'ar' ? 'بحث في المشاريع' : 'Search projects'"
+          class="field h-10 ps-10 pe-3.5"
           @input="fetchProjects"
         />
       </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+      <div class="flex items-center gap-2.5">
         <!-- Status Filter -->
-        <select
-          v-model="selectedStatus"
-          class="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
-          @change="fetchProjects"
-        >
-          <option v-for="st in statusOptions" :key="st.value" :value="st.value">
-            {{ locale === 'ar' ? st.label_ar : st.label_en }}
-          </option>
-        </select>
+        <div class="relative flex-1 md:flex-none">
+          <select
+            v-model="selectedStatus"
+            class="field h-10 ps-3.5 pe-9 appearance-none cursor-pointer md:min-w-[150px] dark:bg-[#0F1628]"
+            :aria-label="locale === 'ar' ? 'تصفية حسب الحالة' : 'Filter by status'"
+            @change="fetchProjects"
+          >
+            <option v-for="st in statusOptions" :key="st.value" :value="st.value">
+              {{ locale === 'ar' ? st.label_ar : st.label_en }}
+            </option>
+          </select>
+          <ChevronDown class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+        </div>
 
         <!-- Type Filter -->
-        <select
-          v-model="selectedType"
-          class="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-primary-500"
-          @change="fetchProjects"
-        >
-          <option v-for="tp in typeOptions" :key="tp.value" :value="tp.value">
-            {{ locale === 'ar' ? tp.label_ar : tp.label_en }}
-          </option>
-        </select>
+        <div class="relative flex-1 md:flex-none">
+          <select
+            v-model="selectedType"
+            class="field h-10 ps-3.5 pe-9 appearance-none cursor-pointer md:min-w-[170px] dark:bg-[#0F1628]"
+            :aria-label="locale === 'ar' ? 'تصفية حسب النوع' : 'Filter by type'"
+            @change="fetchProjects"
+          >
+            <option v-for="tp in typeOptions" :key="tp.value" :value="tp.value">
+              {{ locale === 'ar' ? tp.label_ar : tp.label_en }}
+            </option>
+          </select>
+          <ChevronDown class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 end-3 pointer-events-none" aria-hidden="true" />
+        </div>
       </div>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="py-16 text-center text-slate-400 flex flex-col items-center justify-center">
-      <div class="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-      <p class="text-sm">{{ t('app.loading') }}</p>
+    <!-- Loading (skeleton cards) -->
+    <div
+      v-if="loading"
+      class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="sr-only">{{ t('app.loading') }}</span>
+      <div v-for="n in 3" :key="n" class="surface p-5 space-y-4" aria-hidden="true">
+        <div class="flex items-center justify-between">
+          <div class="skeleton h-6 w-20" />
+          <div class="flex gap-1.5">
+            <div class="skeleton h-5 w-12 rounded-full" />
+            <div class="skeleton h-5 w-14 rounded-full" />
+          </div>
+        </div>
+        <div class="skeleton h-5 w-4/5" />
+        <div class="space-y-2">
+          <div class="skeleton h-3 w-full" />
+          <div class="skeleton h-3 w-2/3" />
+        </div>
+        <div class="skeleton h-16 w-full rounded-xl" />
+        <div class="flex items-center justify-between pt-2">
+          <div class="skeleton h-7 w-28 rounded-full" />
+          <div class="skeleton h-8 w-24 rounded-xl" />
+        </div>
+      </div>
     </div>
 
     <!-- Empty State -->
-    <div v-else-if="projects.length === 0" class="py-16 text-center bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8">
-      <FolderKanban class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-      <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
+    <div v-else-if="projects.length === 0" class="surface border-dashed py-16 px-8 text-center">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/[0.04] ring-1 ring-inset ring-slate-200 dark:ring-white/[0.06]">
+        <FolderKanban class="w-7 h-7 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+      </div>
+      <h3 class="text-base font-semibold text-slate-800 dark:text-slate-100 mb-1.5">
         {{ t('projects.empty_projects') }}
       </h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
+      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-5">
         {{ locale === 'ar' ? 'ابدأ بإنشاء أول مشروع لنوفيكسا أو تسليم عميل.' : 'Get started by creating your first Novixa delivery or product project.' }}
       </p>
       <UiButton v-if="!auth.isGuest.value" variant="primary" @click="openCreateModal">
-        <Plus class="w-4 h-4 inline mr-1" />
+        <Plus class="w-4 h-4" aria-hidden="true" />
         {{ t('projects.create_project') }}
       </UiButton>
     </div>
 
     <!-- Grid Cards View -->
-    <div v-else-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div v-else-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       <UiCard
         v-for="project in projects"
         :key="project.id"
-        class="flex flex-col justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-all hover:shadow-md group"
+        class="group relative flex flex-col hover:border-slate-300 dark:hover:border-white/[0.12] hover:shadow-lift dark:hover:bg-[#0F1628]"
+        body-class="flex-1 flex flex-col !p-5"
       >
-        <div>
+        <!-- Top accent tinted by status -->
+        <span
+          class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent opacity-70 group-hover:opacity-100 transition-opacity"
+          :class="accentByStatus(project.status)"
+          aria-hidden="true"
+        />
+
+        <div class="flex-1">
           <!-- Card Header -->
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <span class="inline-flex items-center h-6 px-2 rounded-md text-[11px] font-mono font-semibold tracking-wide bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200/80 dark:ring-white/[0.06]" dir="ltr">
               {{ project.code }}
             </span>
             <div class="flex items-center gap-1.5">
-              <UiBadge :variant="project.status === 'active' ? 'success' : project.status === 'completed' ? 'neutral' : 'warning'">
+              <UiBadge :status="project.status" dot>
                 {{ t(`status.${project.status}`) }}
               </UiBadge>
-              <UiBadge :variant="project.priority === 'urgent' || project.priority === 'high' ? 'danger' : 'info'">
+              <UiBadge :priority="project.priority">
+                <Flame v-if="project.priority === 'urgent' || project.priority === 'high'" class="w-3 h-3 me-1" aria-hidden="true" />
                 {{ t(`priority.${project.priority}`) }}
               </UiBadge>
             </div>
           </div>
 
           <!-- Title & Description -->
-          <h3
-            class="text-base font-semibold text-slate-900 dark:text-white line-clamp-1 mb-1 cursor-pointer hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
-            @click="router.push(`/projects/${project.id}`)"
-          >
-            {{ locale === 'ar' ? (project.name_ar || project.name_en) : (project.name_en || project.name_ar) }}
+          <h3 class="text-[15px] font-bold leading-snug text-slate-900 dark:text-white line-clamp-1 mb-1.5">
+            <NuxtLink
+              :to="`/projects/${project.id}`"
+              class="hover:text-primary-600 dark:hover:text-primary-400 transition-colors"
+            >
+              {{ locale === 'ar' ? (project.name_ar || project.name_en) : (project.name_en || project.name_ar) }}
+            </NuxtLink>
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-3 min-h-[32px]">
+          <p class="text-[13px] leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-2 mb-4 min-h-[42px]">
             {{ locale === 'ar' ? (project.description_ar || project.description_en) : (project.description_en || project.description_ar) || '—' }}
           </p>
 
-          <!-- Badges for Product / Client -->
-          <div class="flex flex-wrap items-center gap-1.5 mb-4 text-xs">
-            <span v-if="project.client" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              🏢 {{ locale === 'ar' ? (project.client.name_ar || project.client.name_en) : (project.client.name_en || project.client.name_ar) }}
+          <!-- Chips for Product / Client / Type -->
+          <div class="flex flex-wrap items-center gap-1.5 mb-4">
+            <span v-if="project.client" class="inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/15 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-400/20 max-w-full">
+              <Building2 class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ locale === 'ar' ? (project.client.name_ar || project.client.name_en) : (project.client.name_en || project.client.name_ar) }}</span>
             </span>
-            <span v-if="project.product" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
-              ⚡ {{ locale === 'ar' ? (project.product.name_ar || project.product.name_en) : (project.product.name_en || project.product.name_ar) }}
+            <span v-if="project.product" class="inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-600/15 dark:bg-teal-500/10 dark:text-teal-300 dark:ring-teal-400/20 max-w-full">
+              <Boxes class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ locale === 'ar' ? (project.product.name_ar || project.product.name_en) : (project.product.name_en || project.product.name_ar) }}</span>
             </span>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[11px]">
+            <span class="inline-flex items-center gap-1.5 h-6 px-2 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-white/[0.04] dark:text-slate-400">
+              <Layers class="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               {{ project.type === 'client_delivery' ? (locale === 'ar' ? 'تسليم عميل' : 'Client Delivery') : project.type === 'product_rd' ? 'R&D' : (locale === 'ar' ? 'داخلي' : 'Internal') }}
             </span>
           </div>
 
-          <!-- Progress Bar -->
-          <div class="space-y-1.5 mb-4 bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
-            <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 font-medium">
-              <span class="flex items-center gap-1">
-                <CheckSquare class="w-3.5 h-3.5 text-primary-500" />
+          <!-- Progress -->
+          <div class="mb-4 rounded-xl bg-slate-50 dark:bg-white/[0.025] ring-1 ring-inset ring-slate-100 dark:ring-white/[0.04] p-3.5">
+            <div class="flex items-center justify-between text-xs mb-2.5">
+              <span class="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
+                <CheckSquare class="w-3.5 h-3.5 text-primary-500" aria-hidden="true" />
                 {{ t('projects.progress') }}
               </span>
-              <span>{{ project.progress_percentage || 0 }}% ({{ project.completed_tasks_count || 0 }}/{{ project.tasks_count || 0 }})</span>
+              <span class="flex items-baseline gap-1.5 tabular-nums" dir="ltr">
+                <span class="text-[11px] text-slate-400 dark:text-slate-500">{{ project.completed_tasks_count || 0 }}/{{ project.tasks_count || 0 }}</span>
+                <span class="text-sm font-bold text-slate-900 dark:text-white">{{ project.progress_percentage || 0 }}%</span>
+              </span>
             </div>
-            <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+            <div
+              class="w-full h-1.5 rounded-full overflow-hidden bg-slate-200/80 dark:bg-white/[0.06]"
+              role="progressbar"
+              :aria-valuenow="project.progress_percentage || 0"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-label="t('projects.progress')"
+            >
               <div
-                class="bg-primary-600 h-full rounded-full transition-all duration-300"
+                class="h-full rounded-full transition-all duration-500"
+                :class="(project.progress_percentage || 0) >= 100 ? 'bg-emerald-500' : 'ltr:bg-gradient-to-r rtl:bg-gradient-to-l from-primary-600 to-primary-400'"
                 :style="{ width: `${project.progress_percentage || 0}%` }"
               ></div>
             </div>
@@ -489,24 +579,24 @@ onMounted(async () => {
 
           <!-- Milestones preview -->
           <div v-if="project.milestones && project.milestones.length > 0" class="mb-4">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2 flex items-center justify-between">
               <span>{{ t('projects.milestones') }}</span>
-              <span>{{ project.milestones.filter((m: any) => m.status === 'completed').length }}/{{ project.milestones.length }}</span>
+              <span class="tabular-nums">{{ project.milestones.filter((m: any) => m.status === 'completed').length }}/{{ project.milestones.length }}</span>
             </div>
             <div class="space-y-1">
               <div
                 v-for="m in project.milestones.slice(0, 2)"
                 :key="m.id"
-                class="flex items-center justify-between text-xs p-1.5 rounded bg-slate-50 dark:bg-slate-800/60"
+                class="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.025]"
               >
-                <div class="flex items-center gap-1.5 truncate">
-                  <CheckCircle2 v-if="m.status === 'completed'" class="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <Clock v-else class="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span class="truncate text-slate-700 dark:text-slate-300 text-[11px]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <CheckCircle2 v-if="m.status === 'completed'" class="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                  <Clock v-else class="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                  <span class="truncate text-slate-700 dark:text-slate-300 text-[12px]">
                     {{ locale === 'ar' ? (m.title_ar || m.title_en) : (m.title_en || m.title_ar) }}
                   </span>
                 </div>
-                <span v-if="m.due_date" class="text-[10px] text-slate-400 shrink-0">
+                <span v-if="m.due_date" class="text-[11px] text-slate-400 shrink-0 tabular-nums" dir="ltr">
                   {{ m.due_date }}
                 </span>
               </div>
@@ -515,53 +605,56 @@ onMounted(async () => {
         </div>
 
         <!-- Card Footer -->
-        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs mt-2">
+        <div class="pt-4 mt-auto border-t border-slate-100 dark:border-white/[0.06] flex items-center justify-between gap-2">
           <!-- Lead Info -->
-          <div class="flex items-center gap-1.5">
-            <div class="w-6 h-6 rounded-full bg-primary-100 dark:bg-primary-900/60 text-primary-700 dark:text-primary-300 font-bold flex items-center justify-center text-[10px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 shrink-0 rounded-full bg-gradient-to-br from-primary-100 to-primary-200 dark:from-primary-500/25 dark:to-brand-teal/20 text-primary-700 dark:text-primary-200 ring-1 ring-inset ring-primary-600/10 dark:ring-white/10 font-bold flex items-center justify-center text-[11px]">
               {{ project.lead?.name?.charAt(0) || '—' }}
             </div>
-            <span class="text-slate-600 dark:text-slate-400 text-xs truncate max-w-[90px]">
+            <span class="text-xs text-slate-600 dark:text-slate-400 truncate">
               {{ project.lead?.name || t('tasks.assignee') }}
             </span>
           </div>
 
           <!-- Actions -->
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
-              class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+              class="icon-btn-sm"
               :title="locale === 'ar' ? 'إضافة محطة رئيسية' : 'Add Milestone'"
+              :aria-label="locale === 'ar' ? 'إضافة محطة رئيسية' : 'Add Milestone'"
               @click="openAddMilestone(project)"
             >
-              <Flag class="w-3.5 h-3.5" />
+              <Flag class="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
-              class="p-1 text-slate-400 hover:text-primary-600 transition-colors"
+              class="icon-btn-sm hover:!text-primary-600 dark:hover:!text-primary-400"
               :title="locale === 'ar' ? 'الروابط والملاحظات' : 'Links & notes'"
+              :aria-label="locale === 'ar' ? 'الروابط والملاحظات' : 'Links & notes'"
               @click="openLinks(project)"
             >
-              <LinkIcon class="w-3.5 h-3.5" />
+              <LinkIcon class="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               v-if="!auth.isGuest.value"
               type="button"
-              class="p-1 text-slate-400 hover:text-amber-600 transition-colors"
+              class="icon-btn-sm hover:!text-amber-600 dark:hover:!text-amber-400"
               :title="project.status === 'archived' ? (locale === 'ar' ? 'استعادة' : 'Restore') : (locale === 'ar' ? 'أرشفة' : 'Archive')"
+              :aria-label="project.status === 'archived' ? (locale === 'ar' ? 'استعادة' : 'Restore') : (locale === 'ar' ? 'أرشفة' : 'Archive')"
               @click="toggleArchiveProject(project)"
             >
-              <RotateCcw v-if="project.status === 'archived'" class="w-3.5 h-3.5" />
-              <Archive v-else class="w-3.5 h-3.5" />
+              <RotateCcw v-if="project.status === 'archived'" class="w-4 h-4" aria-hidden="true" />
+              <Archive v-else class="w-4 h-4" aria-hidden="true" />
             </button>
             <UiButton
               variant="primary"
               size="sm"
-              class="text-xs py-1 px-2.5 h-auto flex items-center gap-1"
+              class="ms-1.5"
               @click="router.push(`/projects/${project.id}`)"
             >
               <span>{{ locale === 'ar' ? 'مساحة العمل' : 'Workspace' }}</span>
-              <component :is="isRtl ? ArrowLeft : ArrowRight" class="w-3 h-3" />
+              <component :is="isRtl ? ArrowLeft : ArrowRight" class="w-3.5 h-3.5 transition-transform group-hover:ltr:translate-x-0.5 group-hover:rtl:-translate-x-0.5" aria-hidden="true" />
             </UiButton>
           </div>
         </div>
@@ -569,59 +662,64 @@ onMounted(async () => {
     </div>
 
     <!-- Table View -->
-    <div v-else class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+    <div v-else class="surface overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm" :class="isRtl ? 'text-right' : 'text-left'">
-          <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase font-medium text-slate-500 border-b border-slate-200 dark:border-slate-800">
+        <table class="w-full text-sm text-start">
+          <thead class="bg-slate-50/80 dark:bg-white/[0.02] text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-white/[0.06]">
             <tr>
-              <th class="py-3 px-4">{{ t('projects.code') }}</th>
-              <th class="py-3 px-4">{{ t('projects.name') }}</th>
-              <th class="py-3 px-4">{{ t('projects.type') }}</th>
-              <th class="py-3 px-4">{{ t('projects.status') }}</th>
-              <th class="py-3 px-4">{{ t('projects.lead') }}</th>
-              <th class="py-3 px-4">{{ t('projects.progress') }}</th>
-              <th class="py-3 px-4">{{ t('projects.due_date') }}</th>
-              <th class="py-3 px-4 text-center"></th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.code') }}</th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.name') }}</th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.type') }}</th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.status') }}</th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.lead') }}</th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.progress') }}</th>
+              <th scope="col" class="py-3 px-4 text-start">{{ t('projects.due_date') }}</th>
+              <th scope="col" class="py-3 px-4"><span class="sr-only">{{ locale === 'ar' ? 'إجراءات' : 'Actions' }}</span></th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody class="divide-y divide-slate-100 dark:divide-white/[0.05]">
             <tr
               v-for="project in projects"
               :key="project.id"
-              class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+              class="hover:bg-slate-50/80 dark:hover:bg-white/[0.025] transition-colors"
             >
-              <td class="py-3 px-4 font-mono font-semibold text-xs text-slate-600 dark:text-slate-300">
+              <td class="py-3.5 px-4 font-mono font-semibold text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap" dir="ltr">
                 {{ project.code }}
               </td>
-              <td class="py-3 px-4 font-medium text-slate-900 dark:text-white">
-                <div>{{ locale === 'ar' ? (project.name_ar || project.name_en) : (project.name_en || project.name_ar) }}</div>
-                <div v-if="project.client" class="text-xs text-slate-400">🏢 {{ locale === 'ar' ? project.client.name_ar : project.client.name_en }}</div>
+              <td class="py-3.5 px-4 font-medium text-slate-900 dark:text-white min-w-[220px]">
+                <NuxtLink :to="`/projects/${project.id}`" class="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">
+                  {{ locale === 'ar' ? (project.name_ar || project.name_en) : (project.name_en || project.name_ar) }}
+                </NuxtLink>
+                <div v-if="project.client" class="mt-0.5 flex items-center gap-1 text-xs font-normal text-slate-400">
+                  <Building2 class="w-3 h-3" aria-hidden="true" />
+                  {{ locale === 'ar' ? project.client.name_ar : project.client.name_en }}
+                </div>
               </td>
-              <td class="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
+              <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
                 {{ project.type === 'client_delivery' ? (locale === 'ar' ? 'تسليم عميل' : 'Client Delivery') : project.type === 'product_rd' ? 'R&D' : (locale === 'ar' ? 'داخلي' : 'Internal') }}
               </td>
-              <td class="py-3 px-4">
-                <UiBadge :variant="project.status === 'active' ? 'success' : 'neutral'">
+              <td class="py-3.5 px-4">
+                <UiBadge :status="project.status" dot>
                   {{ t(`status.${project.status}`) }}
                 </UiBadge>
               </td>
-              <td class="py-3 px-4 text-xs text-slate-700 dark:text-slate-300">
+              <td class="py-3.5 px-4 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap">
                 {{ project.lead?.name || '—' }}
               </td>
-              <td class="py-3 px-4 text-xs">
-                <div class="flex items-center gap-2">
-                  <div class="w-16 bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
-                    <div class="bg-primary-600 h-full rounded-full" :style="{ width: `${project.progress_percentage || 0}%` }"></div>
+              <td class="py-3.5 px-4 text-xs">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-20 bg-slate-200/80 dark:bg-white/[0.06] h-1.5 rounded-full overflow-hidden">
+                    <div class="bg-primary-500 h-full rounded-full" :style="{ width: `${project.progress_percentage || 0}%` }"></div>
                   </div>
-                  <span class="text-slate-500 text-[11px]">{{ project.progress_percentage || 0 }}%</span>
+                  <span class="text-slate-600 dark:text-slate-300 text-[11px] font-semibold tabular-nums">{{ project.progress_percentage || 0 }}%</span>
                 </div>
               </td>
-              <td class="py-3 px-4 text-xs text-slate-500">
+              <td class="py-3.5 px-4 text-xs text-slate-500 tabular-nums whitespace-nowrap">
                 {{ project.target_end_date || '—' }}
               </td>
-              <td class="py-3 px-4 text-center">
+              <td class="py-3.5 px-4">
                 <div class="flex items-center justify-end gap-1">
-                  <UiButton variant="outline" size="sm" class="h-7 px-2 text-xs flex items-center gap-1" @click="router.push(`/projects/${project.id}`)">
+                  <UiButton variant="outline" size="sm" @click="router.push(`/projects/${project.id}`)">
                     <span>{{ locale === 'ar' ? 'عرض التفاصيل' : 'Details' }}</span>
                   </UiButton>
                 </div>

@@ -3,10 +3,10 @@
     :type="type"
     :disabled="disabled || loading"
     :class="[
-      'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none',
+      'inline-flex items-center justify-center font-semibold whitespace-nowrap transition-all duration-150 focus:outline-none focus-visible:ring-4 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 select-none',
       sizeClasses[size],
       variantClasses[variant],
-      rounded ? 'rounded-full' : 'rounded-lg',
+      rounded ? 'rounded-full' : 'rounded-xl',
     ]"
     @click="$emit('click', $event)"
   >
@@ -50,16 +50,16 @@ defineEmits<{
 }>()
 
 const sizeClasses = {
-  sm: 'px-2.5 py-1.5 text-xs gap-1.5',
-  md: 'px-3.5 py-2 text-sm gap-2',
-  lg: 'px-5 py-2.5 text-base gap-2.5',
+  sm: 'h-8 px-3 text-xs gap-1.5',
+  md: 'h-10 px-4 text-sm gap-2',
+  lg: 'h-11 px-5 text-sm gap-2.5',
 }
 
 const variantClasses = {
-  primary: 'bg-brand-blue hover:bg-brand-blue-dark text-white shadow-sm focus:ring-brand-blue/50 dark:focus:ring-offset-slate-900',
-  secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 focus:ring-slate-400',
-  outline: 'border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 focus:ring-slate-400',
-  ghost: 'hover:bg-slate-100 dark:hover:bg-slate-800/60 text-slate-600 dark:text-slate-300 focus:ring-slate-400',
-  danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-sm focus:ring-rose-500/50',
+  primary: 'bg-gradient-to-b from-primary-500 to-primary-600 hover:from-primary-500 hover:to-primary-700 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.15),0_1px_2px_rgb(15_23_42/0.2)] hover:shadow-glow focus-visible:ring-primary-500/30',
+  secondary: 'bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-white/[0.06] dark:hover:bg-white/[0.1] dark:text-slate-100 focus-visible:ring-slate-400/30',
+  outline: 'border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-transparent hover:bg-slate-50 dark:hover:bg-white/[0.05] hover:border-slate-300 dark:hover:border-white/[0.16] text-slate-700 dark:text-slate-200 shadow-soft dark:shadow-none focus-visible:ring-slate-400/30',
+  ghost: 'hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-600 dark:text-slate-300 focus-visible:ring-slate-400/30',
+  danger: 'bg-rose-600 hover:bg-rose-700 text-white shadow-soft focus-visible:ring-rose-500/30',
 }
 </script>
