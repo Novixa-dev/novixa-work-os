@@ -7,24 +7,22 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
- * Ensures Novixa team users exist with valid credentials and optionally
- * seeds the workspace with baseline projects, tasks, and notes if empty.
+ * Creates the Novixa team accounts that are missing and optionally seeds an empty workspace.
+ * Existing accounts are never touched: their password, role and status belong to their owner.
  */
 class EnsureTeamAndWorkspace extends Command
 {
     protected $signature = 'workos:ensure-team
-        {--password=password123 : Default password for seeded team accounts}
+        {--password= : Password for accounts created now (a random one per account when omitted)}
         {--seed-if-empty : Seed baseline Novixa projects/tasks if no projects exist}';
 
-    protected $description = 'Ensure core Novixa team accounts exist with known passwords and optionally populate empty workspace.';
+    protected $description = 'Create missing Novixa team accounts and optionally populate an empty workspace.';
 
     public function handle(): int
     {
-        $password = (string) $this->option('password');
-        $hashed = Hash::make($password);
-
         $team = [
             [
                 'name' => 'رضوان (Radwan - System Owner)',
@@ -92,21 +90,26 @@ class EnsureTeamAndWorkspace extends Command
         ];
 
         foreach ($team as $member) {
-            $user = User::updateOrCreate(
-                ['email' => strtolower($member['email'])],
-                [
-                    'name' => $member['name'],
-                    'password' => $hashed,
-                    'role' => $member['role'],
-                    'job_title' => $member['job_title'],
-                    'locale' => $member['locale'],
-                    'timezone' => $member['timezone'],
-                    'theme' => $member['theme'],
-                    'is_active' => true,
-                ]
-            );
+            $email = strtolower($member['email']);
+            if (User::where('email', $email)->exists()) {
+                $this->line("• {$email} already exists, left unchanged.");
 
-            $this->info("✔ User {$user->email} synced (Role: {$user->role}).");
+                continue;
+            }
+
+            User::create([
+                ...$member,
+                'email' => $email,
+                'password' => Hash::make((string) ($this->option('password') ?: Str::password(32))),
+                'is_active' => true,
+            ]);
+            $this->info("✔ User {$email} created (role: {$member['role']}).");
+        }
+
+        if ($this->option('seed-if-empty') && app()->isProduction()) {
+            $this->error('The baseline seed contains published development passwords and cannot run in production.');
+
+            return self::FAILURE;
         }
 
         if ($this->option('seed-if-empty') && Project::count() === 0) {

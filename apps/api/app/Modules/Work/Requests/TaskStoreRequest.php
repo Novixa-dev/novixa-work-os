@@ -2,14 +2,17 @@
 
 namespace App\Modules\Work\Requests;
 
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class TaskStoreRequest extends FormRequest
 {
+    use ValidatesProjectPlacement;
+
     public function authorize(): bool
     {
-        return $this->user()->is_active ?? false;
+        return $this->user()?->can('create', Task::class) ?? false;
     }
 
     public function rules(): array
@@ -23,6 +26,7 @@ class TaskStoreRequest extends FormRequest
             'product_id' => ['nullable', 'exists:products,id'],
             'client_id' => ['nullable', 'exists:clients,id'],
             'milestone_id' => ['nullable', 'exists:project_milestones,id'],
+            'sprint_id' => ['nullable', 'exists:project_sprints,id'],
             'parent_id' => ['nullable', 'exists:tasks,id'],
             'status' => ['nullable', Rule::in(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled'])],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high', 'urgent'])],

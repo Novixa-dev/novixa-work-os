@@ -40,11 +40,20 @@ class ProjectNote extends Model
         'is_pinned',
     ];
 
+    /** Never serialised: read it through the audited reveal endpoint. */
+    protected $hidden = ['password'];
+
     protected function casts(): array
     {
         return [
+            'password' => 'encrypted',
             'is_pinned' => 'boolean',
         ];
+    }
+
+    public function isSecret(): bool
+    {
+        return $this->type === 'credential' || $this->getRawOriginal('password') !== null;
     }
 
     /** @return BelongsTo<Project, $this> */

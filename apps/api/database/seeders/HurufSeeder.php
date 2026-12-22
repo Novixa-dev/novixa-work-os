@@ -35,7 +35,7 @@ class HurufSeeder extends Seeder
                 'tagline_en' => 'Arabic digital library, hybrid search & research reader for Yemeni & Arabic heritage',
                 'description_ar' => 'منصة حروف الرقمية: كتالوج من 5 أقسام ومحافظات، استيراد حتى 3,000 كتاب (Shamela/PDF/Word)، بحث هجين (Meilisearch)، قارئ بحثي، وذكاء اصطناعي (Ask Huruf).',
                 'description_en' => 'Huruf Digital Library with 5-section catalog, 3,000-book import pipeline, hybrid Arabic search, research reader, and Ask Huruf RAG.',
-                'lifecycle_status' => 'active_development',
+                'lifecycle_status' => 'in_development',
                 'owner_id' => $owner->id,
                 'repository_url' => 'https://github.com/Novixa-dev/huruf-platform',
                 'website_url' => 'https://huruf-platform.novixa.dev',
@@ -136,7 +136,7 @@ class HurufSeeder extends Seeder
         // 6. Actionable Tasks for the Dev Team
         $tasks = [
             // Sprint 0 carryover
-            ['title' => '[S00-T08] تدقيق عينة الكتب b01-sample (30-50 كتاب Shamela/PDF/Word)', 'status' => 'blocked', 'priority' => 'high', 'due_date' => '2026-12-28', 'description' => 'بانتظار استلام عينة b01-sample (M-02) من العميل لتأكيد هيكل قاعدة الشاملة وتسمية ملفات PDF.'],
+            ['title' => '[S00-T08] تدقيق عينة الكتب b01-sample (30-50 كتاب Shamela/PDF/Word)', 'status' => 'backlog', 'priority' => 'high', 'due_date' => '2026-12-28', 'description' => 'بانتظار استلام عينة b01-sample (M-02) من العميل لتأكيد هيكل قاعدة الشاملة وتسمية ملفات PDF.'],
             // Sprint 1 Active Tasks (in execution order)
             ['title' => '[S01-T02] تطبيق نظام التصميم والألوان (#1E4620 + Gold) والخطوط في apps/web', 'status' => 'in_progress', 'priority' => 'urgent', 'due_date' => '2026-12-26', 'description' => 'إعداد @theme tokens والخطوط العربية والهيدر والفوتر في apps/web وفق D-029.'],
             ['title' => '[S01-T06] نقل واجهة المكتبة من frontend/ إلى apps/web وتحديث النشر (ADR-0014)', 'status' => 'todo', 'priority' => 'urgent', 'due_date' => '2026-12-29', 'description' => 'نقل أقسام الرئيسية والمسارات والصور والاختبارات إلى apps/web وتحديث deploy.yml وحذف frontend/.'],

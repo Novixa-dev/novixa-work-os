@@ -12,11 +12,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $project_id
  * @property int|null $user_id
  * @property string $title
+ * @property string $category
  * @property string|null $url
  * @property string|null $note
  */
 class ProjectLink extends Model
 {
+    public const CATEGORIES = ['dashboard', 'figma', 'design', 'repo', 'docs', 'staging', 'other'];
+
     protected $fillable = ['project_id', 'user_id', 'title', 'category', 'url', 'note'];
 
     /** @return BelongsTo<Project, $this> */

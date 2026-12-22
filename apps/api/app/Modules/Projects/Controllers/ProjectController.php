@@ -9,24 +9,26 @@ use App\Modules\Projects\Requests\ProjectStoreRequest;
 use App\Modules\Projects\Resources\ProjectResource;
 use App\Support\Like;
 use App\Support\Pagination;
+use App\Support\PriorityOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
+    private const HUB_RELATIONS = [
+        'lead', 'product', 'client', 'members', 'milestones', 'sprints',
+        'links.author', 'notes.author', 'reports.author',
+    ];
+
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Project::class);
 
         $query = Project::query()
+            ->visibleTo($request->user())
             ->with(['lead', 'product', 'client'])
             ->withCount('tasks');
-
-        // Non-admin/manager filter
-        if ($request->user()->isGuest()) {
-            $query->whereHas('members', fn ($q) => $q->where('user_id', $request->user()->id));
-        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -51,7 +53,7 @@ class ProjectController extends Controller
             });
         }
 
-        $projects = $query->orderBy('priority', 'desc')->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request, 20));
+        $projects = $query->orderByRaw(PriorityOrder::SQL)->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request, 20));
 
         return response()->json([
             'data' => ProjectResource::collection($projects->items()),
@@ -68,7 +70,7 @@ class ProjectController extends Controller
     {
         $this->authorize('view', $project);
 
-        $project->load(['lead', 'product', 'client', 'members', 'milestones', 'links.author', 'notes.author', 'reports.author']);
+        $project->load(self::HUB_RELATIONS);
         $project->loadCount('tasks');
 
         return response()->json([
@@ -100,7 +102,7 @@ class ProjectController extends Controller
             return $proj;
         });
 
-        $project->load(['lead', 'product', 'client', 'members', 'milestones', 'links.author', 'notes.author', 'reports.author']);
+        $project->load(self::HUB_RELATIONS);
 
         return response()->json([
             'message' => 'تم إنشاء المشروع بنجاح / Project created successfully',
@@ -117,7 +119,9 @@ class ProjectController extends Controller
         unset($validated['member_ids']);
 
         DB::transaction(function () use ($project, $validated, $memberIds) {
-            $project->update($validated);
+            $project->fill($validated);
+            $project->archived_at = $project->status === 'archived' ? ($project->archived_at ?? now()) : null;
+            $project->save();
 
             if ($memberIds !== null) {
                 $project->members()->sync($memberIds);
@@ -130,7 +134,7 @@ class ProjectController extends Controller
             ]);
         });
 
-        $project->load(['lead', 'product', 'client', 'members', 'milestones', 'links.author', 'notes.author', 'reports.author']);
+        $project->load(self::HUB_RELATIONS);
 
         return response()->json([
             'message' => 'تم تحديث بيانات المشروع / Project updated successfully',
@@ -155,23 +159,5 @@ class ProjectController extends Controller
             'message' => $isArchived ? 'تم استعادة المشروع' : 'تم أرشفة المشروع',
             'project' => new ProjectResource($project),
         ]);
-    }
-
-    public function addMilestone(Request $request, Project $project): JsonResponse
-    {
-        $this->authorize('update', $project);
-
-        $validated = $request->validate([
-            'title_ar' => ['required', 'string', 'max:255'],
-            'title_en' => ['nullable', 'string', 'max:255'],
-            'due_date' => ['nullable', 'date'],
-        ]);
-
-        $milestone = $project->milestones()->create($validated);
-
-        return response()->json([
-            'message' => 'تم إضافة مرحلة جديدة للمشروع',
-            'milestone' => $milestone,
-        ], 201);
     }
 }

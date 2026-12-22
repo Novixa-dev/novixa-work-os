@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,6 +36,10 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, ProjectMilestone> $milestones
  * @property-read int|null $milestones_count
  * @property-read Product|null $product
+ * @property-read Collection<int, ProjectSprint> $sprints
+ * @property-read Collection<int, ProjectLink> $links
+ * @property-read Collection<int, ProjectNote> $notes
+ * @property-read Collection<int, ProjectReport> $reports
  * @property-read Collection<int, Task> $tasks
  * @property-read int|null $tasks_count
  *
@@ -117,7 +122,6 @@ class Project extends Model
             ->withPivot('role', 'joined_at');
     }
 
-    /** @return HasMany<ProjectMilestone, $this> */
     /** @return HasMany<ProjectLink, $this> */
     public function links(): HasMany
     {
@@ -136,9 +140,29 @@ class Project extends Model
         return $this->hasMany(ProjectReport::class)->latest();
     }
 
+    /** @return HasMany<ProjectMilestone, $this> */
     public function milestones(): HasMany
     {
-        return $this->hasMany(ProjectMilestone::class);
+        // Undated milestones last, on every database.
+        return $this->hasMany(ProjectMilestone::class)->orderByRaw('due_date IS NULL')->orderBy('due_date')->orderBy('id');
+    }
+
+    /** @return HasMany<ProjectSprint, $this> */
+    public function sprints(): HasMany
+    {
+        return $this->hasMany(ProjectSprint::class)->orderBy('number');
+    }
+
+    /**
+     * Rows this user may see, mirroring ProjectPolicy::view.
+     *
+     * @param  Builder<Project>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->isGuest()) {
+            $query->whereHas('members', fn (Builder $m) => $m->where('users.id', $user->id));
+        }
     }
 
     /** @return HasMany<Task, $this> */
@@ -149,7 +173,8 @@ class Project extends Model
 
     public function recalculateProgress(): int
     {
-        $total = $this->tasks()->whereNull('parent_id')->count();
+        // Cancelled work is no longer part of the plan, so it must not hold progress below 100%.
+        $total = $this->tasks()->whereNull('parent_id')->where('status', '!=', 'cancelled')->count();
         if ($total === 0) {
             $this->update(['progress_percentage' => 0]);
 

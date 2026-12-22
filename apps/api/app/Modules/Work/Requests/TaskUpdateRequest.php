@@ -7,6 +7,8 @@ use Illuminate\Validation\Rule;
 
 class TaskUpdateRequest extends FormRequest
 {
+    use ValidatesProjectPlacement;
+
     public function authorize(): bool
     {
         return $this->user()->is_active ?? false;
@@ -23,6 +25,7 @@ class TaskUpdateRequest extends FormRequest
             'product_id' => ['nullable', 'exists:products,id'],
             'client_id' => ['nullable', 'exists:clients,id'],
             'milestone_id' => ['nullable', 'exists:project_milestones,id'],
+            'sprint_id' => ['nullable', 'exists:project_sprints,id'],
             'parent_id' => ['nullable', 'exists:tasks,id'],
             'status' => ['nullable', Rule::in(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled'])],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high', 'urgent'])],
