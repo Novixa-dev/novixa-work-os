@@ -73,9 +73,9 @@ class HurufSeeder extends Seeder
 
         foreach ($milestones as $m) {
             ProjectMilestone::updateOrCreate(
-                ['project_id' => $project->id, 'title' => $m['title']],
+                ['project_id' => $project->id, 'title_ar' => $m['title']],
                 [
-                    'description' => $m['description'],
+                    'title_en' => $m['title'],
                     'due_date' => $m['due_date'],
                     'status' => $m['status'],
                 ]
