@@ -631,5 +631,8 @@ class DatabaseSeeder extends Seeder
             'products_count' => 3,
             'projects_count' => 2,
         ], $owner->id);
+
+        // 12. Huruf Platform Execution Plan & Tasks
+        $this->call(HurufSeeder::class);
     }
 }

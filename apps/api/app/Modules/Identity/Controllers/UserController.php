@@ -3,7 +3,9 @@
 namespace App\Modules\Identity\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TeamInvitationMail;
 use App\Models\AuditLog;
+use App\Models\Notification;
 use App\Models\User;
 use App\Modules\Identity\Requests\UserCreateRequest;
 use App\Modules\Identity\Requests\UserUpdateRequest;
@@ -13,6 +15,8 @@ use App\Support\Pagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class UserController extends Controller
 {
@@ -64,7 +68,8 @@ class UserController extends Controller
     public function store(UserCreateRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $validated['password'] = Hash::make($validated['password']);
+        $plainPassword = $validated['password'];
+        $validated['password'] = Hash::make($plainPassword);
 
         $user = User::create($validated);
 
@@ -74,9 +79,34 @@ class UserController extends Controller
             'role' => $user->role,
         ]);
 
+        Notification::create([
+            'user_id' => $user->id,
+            'type' => 'team_invitation',
+            'title' => 'مرحباً بك في Novixa WorkOS',
+            'body' => 'تم إنشاء حسابك بنجاح. يمكنك الآن استعراض المشاريع والمهام.',
+            'data' => ['role' => $user->role],
+        ]);
+
+        $emailSent = false;
+        try {
+            Mail::to($user->email)->send(new TeamInvitationMail(
+                $user,
+                $plainPassword,
+                $request->user()?->name
+            ));
+            $emailSent = true;
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send team invitation email', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return response()->json([
             'message' => 'تم إنشاء المستخدم بنجاح / User created successfully',
             'user' => new UserResource($user),
+            'email_sent' => $emailSent,
         ], 201);
     }
 
@@ -136,6 +166,35 @@ class UserController extends Controller
         return response()->json([
             'message' => $user->is_active ? 'تم تفعيل الحساب' : 'تم تعطيل الحساب',
             'user' => new UserResource($user),
+        ]);
+    }
+
+    public function sendInvitation(Request $request, User $user): JsonResponse
+    {
+        $this->authorize('update', $user);
+
+        Mail::to($user->email)->send(new TeamInvitationMail(
+            $user,
+            null,
+            $request->user()?->name
+        ));
+
+        Notification::create([
+            'user_id' => $user->id,
+            'type' => 'team_invitation',
+            'title' => 'تم إرسال دعوة دخول / Invitation Sent',
+            'body' => 'تم إرسال رسالة دعوة إلى بريدك الإلكتروني.',
+            'data' => ['invited_by' => $request->user()?->name],
+        ]);
+
+        AuditLog::log('user.invited', $user, [
+            'email' => $user->email,
+            'invited_by' => $request->user()?->email,
+        ]);
+
+        return response()->json([
+            'message' => 'تم إرسال الدعوة بنجاح / Invitation sent successfully',
+            'email' => $user->email,
         ]);
     }
 }

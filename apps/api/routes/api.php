@@ -38,6 +38,7 @@ Route::prefix('v1')->group(function () {
         // Users & Team Management
         Route::apiResource('users', UserController::class);
         Route::patch('users/{user}/toggle-active', [UserController::class, 'toggleActive']);
+        Route::post('users/{user}/invite', [UserController::class, 'sendInvitation']);
 
         // Projects
         Route::apiResource('projects', ProjectController::class);
