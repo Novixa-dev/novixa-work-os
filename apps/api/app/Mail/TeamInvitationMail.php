@@ -28,7 +28,7 @@ class TeamInvitationMail extends Mailable
 
     public function content(): Content
     {
-        $loginUrl = rtrim((string) config('app.frontend_url', config('app.url', 'https://novixa-work-os.novixa.dev')), '/') . '/login';
+        $loginUrl = rtrim((string) config('app.frontend_url', config('app.url', 'https://novixa-work-os.novixa.dev')), '/') . '/app/auth/login';
 
         $passwordLine = $this->plainPassword
             ? "<p><strong>كلمة المرور المؤقتة / Temporary Password:</strong> <code>{$this->plainPassword}</code></p>"
