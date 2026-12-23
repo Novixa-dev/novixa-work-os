@@ -25,6 +25,9 @@ use Illuminate\Support\Carbon;
  * @property int|null $parent_id
  * @property string $status
  * @property string $priority
+ * @property string|null $type
+ * @property int|null $points
+ * @property string|null $estimate_source
  * @property int|null $assignee_id
  * @property int|null $reporter_id
  * @property bool $is_my_day
@@ -94,6 +97,13 @@ use Illuminate\Support\Carbon;
  */
 class Task extends Model
 {
+    public const STATUSES = ['backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled'];
+
+    public const TYPES = ['feature', 'bug', 'design', 'test', 'docs', 'infra', 'planning'];
+
+    /** The weight of a task. Gaps grow with size because big work is harder to size precisely. */
+    public const POINTS = [1, 2, 3, 5, 8, 13];
+
     protected $fillable = [
         'code',
         'title_ar',
@@ -108,12 +118,15 @@ class Task extends Model
         'parent_id',
         'status',
         'priority',
+        'type',
+        'points',
         'assignee_id',
         'reporter_id',
         'is_my_day',
         'start_date',
         'due_date',
         'estimated_hours',
+        'estimate_source',
         'actual_hours',
         'kanban_order',
         'archived_at',
@@ -130,6 +143,7 @@ class Task extends Model
             'claimed_at' => 'datetime',
             'estimated_hours' => 'decimal:2',
             'actual_hours' => 'decimal:2',
+            'points' => 'integer',
             'kanban_order' => 'integer',
             'archived_at' => 'datetime',
             'completed_at' => 'datetime',
@@ -209,6 +223,12 @@ class Task extends Model
         return $this->hasMany(TaskComment::class)->orderBy('created_at', 'asc');
     }
 
+    /** @return HasMany<TaskTimeEntry, $this> */
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TaskTimeEntry::class)->orderByDesc('spent_on')->orderByDesc('id');
+    }
+
     /** @return HasMany<TaskAttachment, $this> */
     public function attachments(): HasMany
     {
@@ -241,6 +261,22 @@ class Task extends Model
             $query->where(fn (Builder $q) => $q->where('assignee_id', $user->id)
                 ->orWhereHas('project.members', fn (Builder $m) => $m->where('users.id', $user->id)));
         }
+    }
+
+    public static function nextCode(): string
+    {
+        $number = (int) static::max('id') + 1;
+        // Imported tasks bring their own codes, so skip the ones already taken.
+        do {
+            $code = 'NW-'.str_pad((string) $number++, 3, '0', STR_PAD_LEFT);
+        } while (static::where('code', $code)->exists());
+
+        return $code;
+    }
+
+    public function syncActualHours(): void
+    {
+        $this->update(['actual_hours' => round((int) $this->timeEntries()->sum('minutes') / 60, 2)]);
     }
 
     public function isBlocked(): bool

@@ -6,20 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Notification;
 use App\Models\Task;
+use App\Modules\Projects\Services\ProjectProgress;
 use App\Modules\Work\Requests\TaskStoreRequest;
 use App\Modules\Work\Requests\TaskUpdateRequest;
 use App\Modules\Work\Resources\TaskDetailResource;
 use App\Modules\Work\Resources\TaskResource;
+use App\Modules\Work\Services\TaskEstimator;
+use App\Modules\Work\Services\TaskWorkflow;
 use App\Support\Like;
 use App\Support\Pagination;
 use App\Support\PriorityOrder;
+use App\Support\WorkRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class TaskController extends Controller
 {
-    private const SORTABLE = ['created_at', 'updated_at', 'due_date', 'start_date', 'priority', 'status', 'code', 'title_ar', 'kanban_order'];
+    private const SORTABLE = ['created_at', 'updated_at', 'due_date', 'start_date', 'priority', 'status', 'code', 'title_ar', 'kanban_order', 'points'];
 
     public function index(Request $request): JsonResponse
     {
@@ -168,7 +172,7 @@ class TaskController extends Controller
         $task->load([
             'project', 'product', 'client', 'assignee', 'reporter', 'labels',
             'subtasks.assignee', 'dependencies', 'dependents',
-            'comments.user', 'attachments.user', 'watchers',
+            'comments.user', 'attachments.user', 'watchers', 'timeEntries.user',
         ]);
 
         return response()->json([
@@ -176,43 +180,30 @@ class TaskController extends Controller
         ]);
     }
 
-    public function store(TaskStoreRequest $request): JsonResponse
+    public function store(TaskStoreRequest $request, TaskWorkflow $workflow, TaskEstimator $estimator): JsonResponse
     {
         $validated = $request->validated();
         $labelIds = $validated['label_ids'] ?? [];
         unset($validated['label_ids']);
 
-        $task = DB::transaction(function () use ($validated, $labelIds, $request) {
-            // Generate next incremental code: NW-XXX
-            $maxId = Task::max('id') ?? 0;
-            $code = 'NW-'.str_pad((string) ($maxId + 1), 3, '0', STR_PAD_LEFT);
-
-            $validated['code'] = $code;
-            $validated['reporter_id'] = $request->user()->id;
-
-            $task = Task::create($validated);
+        $task = DB::transaction(function () use ($validated, $labelIds, $request, $workflow, $estimator) {
+            $task = new Task($validated + ['status' => 'todo', 'priority' => 'medium']);
+            $task->code = Task::nextCode();
+            $task->reporter_id = $request->user()->id;
+            if (isset($validated['points']) || isset($validated['estimated_hours'])) {
+                $task->estimate_source = 'manual';
+            }
+            $workflow->prepare($task);
+            if ($task->parent_id === null && WorkRules::all()['auto_estimate']) {
+                $estimator->fill($task);
+            }
+            $task->save();
 
             if (! empty($labelIds)) {
                 $task->labels()->sync($labelIds);
             }
 
-            // If assigned to someone else, trigger notification
-            if ($task->assignee_id && $task->assignee_id !== $request->user()->id) {
-                Notification::create([
-                    'user_id' => $task->assignee_id,
-                    'type' => 'task.assigned',
-                    'title_ar' => "تم تعيين مهمة جديدة لك: {$task->title_ar}",
-                    'title_en' => "Task assigned to you: {$task->code}",
-                    'body_ar' => "قام {$request->user()->name} بتعيينك للمهمة {$task->code}",
-                    'body_en' => "{$request->user()->name} assigned you to task {$task->code}",
-                    'link' => "/tasks?code={$task->code}",
-                ]);
-            }
-
-            // Recalculate project progress if linked
-            if ($task->project_id) {
-                $task->project->recalculateProgress();
-            }
+            $workflow->announce($task, $request->user(), null, null);
 
             AuditLog::log('task.created', $task, [
                 'code' => $task->code,
@@ -231,7 +222,7 @@ class TaskController extends Controller
         ], 201);
     }
 
-    public function update(TaskUpdateRequest $request, Task $task): JsonResponse
+    public function update(TaskUpdateRequest $request, Task $task, TaskWorkflow $workflow): JsonResponse
     {
         $this->authorize('update', $task);
 
@@ -239,48 +230,28 @@ class TaskController extends Controller
         $labelIds = $validated['label_ids'] ?? null;
         unset($validated['label_ids']);
 
-        DB::transaction(function () use ($task, $validated, $labelIds, $request) {
+        DB::transaction(function () use ($task, $validated, $labelIds, $request, $workflow) {
             $prevAssigneeId = $task->assignee_id;
             $prevStatus = $task->status;
-            $prevProject = $task->project;
 
             // A sprint or milestone of the old project makes no sense in the new one.
             if (array_key_exists('project_id', $validated) && (int) $validated['project_id'] !== (int) $task->project_id) {
                 $validated += ['sprint_id' => null, 'milestone_id' => null];
             }
 
-            if (isset($validated['status']) && $validated['status'] === 'done' && $prevStatus !== 'done') {
-                $validated['completed_at'] = now();
-            } elseif (isset($validated['status']) && $validated['status'] !== 'done') {
-                $validated['completed_at'] = null;
+            $task->fill($validated);
+            if ($task->isDirty(['points', 'estimated_hours'])) {
+                $task->estimate_source = 'manual';
             }
-
-            $task->update($validated);
+            $workflow->prepare($task);
+            $task->save();
+            $task->unsetRelation('project');
 
             if ($labelIds !== null) {
                 $task->labels()->sync($labelIds);
             }
 
-            // Notify new assignee if changed
-            if ($task->assignee_id && $task->assignee_id !== $prevAssigneeId && $task->assignee_id !== $request->user()->id) {
-                Notification::create([
-                    'user_id' => $task->assignee_id,
-                    'type' => 'task.assigned',
-                    'title_ar' => "تم تعيين مهمة لك: {$task->title_ar}",
-                    'title_en' => "Task assigned to you: {$task->code}",
-                    'body_ar' => "قام {$request->user()->name} بتعيينك للمهمة {$task->code}",
-                    'body_en' => "{$request->user()->name} assigned you to task {$task->code}",
-                    'link' => "/tasks?code={$task->code}",
-                ]);
-            }
-
-            if ($prevProject && $prevProject->id !== $task->project_id) {
-                $prevProject->recalculateProgress();
-            }
-            $task->unsetRelation('project');
-            if ($task->project_id) {
-                $task->project->recalculateProgress();
-            }
+            $workflow->announce($task, $request->user(), $prevAssigneeId, $prevStatus);
 
             AuditLog::log('task.updated', $task, [
                 'updated_fields' => array_keys($validated),
@@ -295,7 +266,7 @@ class TaskController extends Controller
         ]);
     }
 
-    public function updateStatus(Request $request, Task $task): JsonResponse
+    public function updateStatus(Request $request, Task $task, TaskWorkflow $workflow): JsonResponse
     {
         $this->authorize('update', $task);
 
@@ -303,17 +274,11 @@ class TaskController extends Controller
             'status' => ['required', 'in:backlog,todo,in_progress,in_review,done,cancelled'],
         ]);
 
+        $previous = $task->status;
         $task->status = $validated['status'];
-        if ($task->status === 'done') {
-            $task->completed_at = now();
-        } else {
-            $task->completed_at = null;
-        }
+        $workflow->prepare($task);
         $task->save();
-
-        if ($task->project_id) {
-            $task->project->recalculateProgress();
-        }
+        $workflow->announce($task, $request->user(), $task->assignee_id, $previous);
 
         AuditLog::log('task.status_changed', $task, [
             'status' => $task->status,
@@ -329,7 +294,7 @@ class TaskController extends Controller
      * Take a task so teammates can see it is being worked on (prevents duplicate work).
      * Atomic: only succeeds when the task is unassigned or already mine; otherwise 409 naming the owner.
      */
-    public function claim(Request $request, Task $task): JsonResponse
+    public function claim(Request $request, Task $task, ProjectProgress $progress): JsonResponse
     {
         $this->authorize('view', $task);
         $user = $request->user();
@@ -359,6 +324,8 @@ class TaskController extends Controller
         }
 
         $task->refresh()->load(['project', 'assignee', 'reporter', 'labels']);
+        // The atomic update above bypasses model events.
+        $progress->taskChanged($task);
 
         if ($task->reporter_id && $task->reporter_id !== $user->id) {
             Notification::create([
@@ -411,10 +378,6 @@ class TaskController extends Controller
         $this->authorize('delete', $task);
 
         $task->delete();
-
-        if ($task->project_id) {
-            $task->project->recalculateProgress();
-        }
 
         AuditLog::log('task.deleted', $task, [
             'code' => $task->code,

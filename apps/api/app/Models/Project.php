@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -25,7 +27,10 @@ use Illuminate\Support\Carbon;
  * @property int|null $client_id
  * @property Carbon|null $start_date
  * @property Carbon|null $due_date
+ * @property bool $is_focused
+ * @property int $sort_order
  * @property int $progress_percentage
+ * @property-read ProjectFinance|null $finance
  * @property Carbon|null $archived_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -78,6 +83,8 @@ class Project extends Model
         'type',
         'status',
         'priority',
+        'is_focused',
+        'sort_order',
         'lead_id',
         'product_id',
         'client_id',
@@ -93,6 +100,8 @@ class Project extends Model
             'start_date' => 'date',
             'due_date' => 'date',
             'progress_percentage' => 'integer',
+            'is_focused' => 'boolean',
+            'sort_order' => 'integer',
             'archived_at' => 'datetime',
         ];
     }
@@ -171,18 +180,27 @@ class Project extends Model
         return $this->hasMany(Task::class);
     }
 
+    /** @return HasOne<ProjectFinance, $this> */
+    public function finance(): HasOne
+    {
+        return $this->hasOne(ProjectFinance::class);
+    }
+
+    /** @return HasMany<ProjectTransaction, $this> */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(ProjectTransaction::class)->orderByRaw('COALESCE(paid_on, due_date) DESC')->orderByDesc('id');
+    }
+
+    /** Done weight over planned weight: finishing a big task moves the project more than a small one. */
     public function recalculateProgress(): int
     {
         // Cancelled work is no longer part of the plan, so it must not hold progress below 100%.
-        $total = $this->tasks()->whereNull('parent_id')->where('status', '!=', 'cancelled')->count();
-        if ($total === 0) {
-            $this->update(['progress_percentage' => 0]);
-
-            return 0;
-        }
-
-        $done = $this->tasks()->whereNull('parent_id')->where('status', 'done')->count();
-        $percentage = (int) round(($done / $total) * 100);
+        $weight = fn (Builder|HasMany $query): int => (int) $query->sum(DB::raw('COALESCE(points, 1)'));
+        $total = $weight($this->tasks()->whereNull('parent_id')->where('status', '!=', 'cancelled'));
+        $done = $weight($this->tasks()->whereNull('parent_id')->where('status', 'done'));
+        // Rounded down while work is left, so 100% always means finished.
+        $percentage = $total === 0 ? 0 : ($done === $total ? 100 : min(99, (int) round($done / $total * 100)));
 
         $this->update(['progress_percentage' => $percentage]);
 

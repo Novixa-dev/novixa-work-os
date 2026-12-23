@@ -4,10 +4,11 @@ namespace App\Modules\Work\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
-use App\Models\Notification;
 use App\Models\Task;
 use App\Models\TaskComment;
+use App\Models\User;
 use App\Modules\Identity\Resources\UserResource;
+use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,6 +20,8 @@ class TaskCommentController extends Controller
 
         $validated = $request->validate([
             'comment' => ['required', 'string', 'max:5000'],
+            'mention_ids' => ['sometimes', 'array', 'max:20'],
+            'mention_ids.*' => ['integer'],
         ]);
 
         $comment = $task->comments()->create([
@@ -26,21 +29,23 @@ class TaskCommentController extends Controller
             'comment' => $validated['comment'],
         ]);
 
-        // Auto-add commenter to watchers
-        $task->watchers()->syncWithoutDetaching([$request->user()->id]);
+        // Whoever takes part in the discussion hears about the next comment.
+        $author = $request->user();
+        $previousWatchers = $task->watchers()->get();
+        $mentioned = User::query()->whereKey($validated['mention_ids'] ?? [])->get()->filter(fn (User $u) => $u->can('view', $task));
+        $task->watchers()->syncWithoutDetaching([$author->id, ...$mentioned->modelKeys()]);
 
-        // Notify assignee if not the commenter
-        if ($task->assignee_id && $task->assignee_id !== $request->user()->id) {
-            Notification::create([
-                'user_id' => $task->assignee_id,
-                'type' => 'comment.added',
-                'title_ar' => "تعليق جديد على المهمة {$task->code}",
-                'title_en' => "New comment on {$task->code}",
-                'body_ar' => "أضاف {$request->user()->name}: ".mb_substr($comment->comment, 0, 80).'...',
-                'body_en' => "{$request->user()->name} commented on {$task->code}",
-                'link' => "/tasks?code={$task->code}",
-            ]);
-        }
+        $excerpt = mb_strimwidth($comment->comment, 0, 120, '…');
+        $link = "/tasks?code={$task->code}";
+        Notify::send(
+            $mentioned->whereNotIn('id', [$author->id]), 'task.mentioned',
+            "أشار إليك {$author->name} في {$task->code}", "{$author->name} mentioned you in {$task->code}", $link, bodyAr: $excerpt, bodyEn: $excerpt
+        );
+        Notify::send(
+            $previousWatchers->push($task->assignee)->filter()->whereNotIn('id', [$author->id, ...$mentioned->modelKeys()]), 'comment.added',
+            "تعليق جديد على المهمة {$task->code}", "New comment on {$task->code}", $link,
+            bodyAr: "{$author->name}: {$excerpt}", bodyEn: "{$author->name}: {$excerpt}"
+        );
 
         AuditLog::log('task.comment_added', $task, [
             'comment_id' => $comment->id,
@@ -59,6 +64,7 @@ class TaskCommentController extends Controller
 
     public function destroy(Task $task, TaskComment $comment): JsonResponse
     {
+        abort_unless($comment->task_id === $task->id, 404);
         if ($comment->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
             return response()->json(['message' => 'غير مصرح'], 403);
         }

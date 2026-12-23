@@ -5,6 +5,7 @@ namespace App\Modules\Projects\Requests;
 use App\Models\ProjectLink;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectSprint;
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,6 +47,8 @@ class ProjectImportRequest extends FormRequest
             'project.type' => ['required', Rule::in(['internal_product', 'client_delivery', 'operational'])],
             'project.status' => ['nullable', Rule::in(['planning', 'active', 'on_hold', 'completed'])],
             'project.priority' => ['nullable', $priorities],
+            'project.is_focused' => ['nullable', 'boolean'],
+            'project.sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'project.start_date' => ['nullable', 'date'],
             'project.due_date' => ['nullable', 'date', 'after_or_equal:project.start_date'],
 
@@ -74,6 +77,8 @@ class ProjectImportRequest extends FormRequest
             'tasks.*.description_en' => ['nullable', 'string'],
             'tasks.*.status' => ['nullable', Rule::in(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled'])],
             'tasks.*.priority' => ['nullable', $priorities],
+            'tasks.*.type' => ['nullable', Rule::in(Task::TYPES)],
+            'tasks.*.points' => ['nullable', 'integer', Rule::in(Task::POINTS)],
             'tasks.*.start_date' => ['nullable', 'date'],
             'tasks.*.due_date' => ['nullable', 'date'],
             'tasks.*.estimated_hours' => ['nullable', 'numeric', 'min:0', 'max:9999'],

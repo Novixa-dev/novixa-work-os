@@ -5,6 +5,7 @@ namespace App\Modules\Shared\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\WorkspaceSetting;
+use App\Support\WorkRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -27,6 +28,30 @@ class SettingsController extends Controller
         return response()->json([
             'settings' => $info,
         ]);
+    }
+
+    public function workRules(Request $request): JsonResponse
+    {
+        abort_if($request->user()->isGuest(), 403);
+
+        return response()->json(['rules' => WorkRules::all()]);
+    }
+
+    public function updateWorkRules(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $validated = $request->validate([
+            'hours_per_point' => ['required', 'numeric', 'min:0.5', 'max:40'],
+            'daily_hours' => ['required', 'numeric', 'min:1', 'max:24'],
+            'auto_estimate' => ['required', 'boolean'],
+            'auto_sprints' => ['required', 'boolean'],
+            'auto_milestones' => ['required', 'boolean'],
+        ]);
+        WorkRules::save($validated);
+        AuditLog::log('settings.work_rules_updated', null, $validated);
+
+        return response()->json(['message' => 'تم حفظ قواعد العمل / Work rules saved', 'rules' => WorkRules::all()]);
     }
 
     public function updateWorkspaceInfo(Request $request): JsonResponse

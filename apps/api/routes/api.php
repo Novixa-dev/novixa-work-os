@@ -3,6 +3,7 @@
 use App\Modules\CRM\Controllers\ClientController;
 use App\Modules\CRM\Controllers\ClientInteractionController;
 use App\Modules\CRM\Controllers\OpportunityController;
+use App\Modules\Finance\Controllers\ProjectFinanceController;
 use App\Modules\Identity\Controllers\AuthController;
 use App\Modules\Identity\Controllers\UserController;
 use App\Modules\Knowledge\Controllers\KnowledgeController;
@@ -15,13 +16,17 @@ use App\Modules\Projects\Controllers\ProjectMilestoneController;
 use App\Modules\Projects\Controllers\ProjectNoteController;
 use App\Modules\Projects\Controllers\ProjectReportController;
 use App\Modules\Projects\Controllers\ProjectSprintController;
+use App\Modules\Projects\Controllers\ProjectTemplateController;
 use App\Modules\Shared\Controllers\DashboardController;
 use App\Modules\Shared\Controllers\SearchController;
 use App\Modules\Shared\Controllers\SettingsController;
+use App\Modules\Work\Controllers\EffortController;
 use App\Modules\Work\Controllers\TaskAttachmentController;
 use App\Modules\Work\Controllers\TaskCommentController;
 use App\Modules\Work\Controllers\TaskController;
 use App\Modules\Work\Controllers\TaskDependencyController;
+use App\Modules\Work\Controllers\TaskPlanningController;
+use App\Modules\Work\Controllers\TaskTimeController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -46,6 +51,12 @@ Route::prefix('v1')->group(function () {
         // Projects
         Route::post('projects/import', [ProjectImportController::class, 'store']);
         Route::apiResource('projects', ProjectController::class);
+        Route::patch('projects/{project}/arrange', [ProjectController::class, 'arrange']);
+        Route::post('projects/{project}/estimate-tasks', [TaskPlanningController::class, 'estimateProject']);
+        Route::get('projects/{project}/effort', [EffortController::class, 'project']);
+        Route::post('projects/{project}/apply-template', [ProjectTemplateController::class, 'apply']);
+        Route::post('projects/{project}/save-as-template', [ProjectTemplateController::class, 'saveFromProject']);
+        Route::apiResource('project-templates', ProjectTemplateController::class)->except('show')->parameters(['project-templates' => 'template']);
         Route::patch('projects/{project}/archive', [ProjectController::class, 'archive']);
         Route::post('projects/{project}/milestones', [ProjectMilestoneController::class, 'store']);
         Route::patch('projects/{project}/milestones/{milestone}', [ProjectMilestoneController::class, 'update']);
@@ -67,10 +78,23 @@ Route::prefix('v1')->group(function () {
         Route::patch('projects/{project}/reports/{report}/status', [ProjectReportController::class, 'updateStatus']);
         Route::delete('projects/{project}/reports/{report}', [ProjectReportController::class, 'destroy']);
 
+        // Project money: admins manage it, members read their own share
+        Route::get('finance', [ProjectFinanceController::class, 'overview']);
+        Route::get('projects/{project}/finance', [ProjectFinanceController::class, 'show']);
+        Route::put('projects/{project}/finance', [ProjectFinanceController::class, 'update']);
+        Route::post('projects/{project}/transactions', [ProjectFinanceController::class, 'storeTransaction']);
+        Route::put('projects/{project}/transactions/{transaction}', [ProjectFinanceController::class, 'updateTransaction']);
+        Route::delete('projects/{project}/transactions/{transaction}', [ProjectFinanceController::class, 'destroyTransaction']);
+
         // Tasks & Personal Work
+        Route::get('team/effort', [EffortController::class, 'team']);
+        Route::post('tasks/suggest', [TaskPlanningController::class, 'suggest'])->middleware('throttle:60,1');
         Route::get('tasks/my-work', [TaskController::class, 'myWork']);
         Route::apiResource('tasks', TaskController::class);
         Route::patch('tasks/{task}/status', [TaskController::class, 'updateStatus']);
+        Route::patch('tasks/{task}/move', [TaskPlanningController::class, 'move']);
+        Route::post('tasks/{task}/time', [TaskTimeController::class, 'store']);
+        Route::delete('tasks/{task}/time/{entry}', [TaskTimeController::class, 'destroy']);
         Route::post('tasks/{task}/claim', [TaskController::class, 'claim']);
         Route::post('tasks/{task}/release', [TaskController::class, 'release']);
         Route::patch('tasks/{task}/my-day', [TaskController::class, 'toggleMyDay']);
@@ -112,6 +136,8 @@ Route::prefix('v1')->group(function () {
         // Dashboard & Global Search
         Route::get('dashboard', [DashboardController::class, 'index']);
         Route::get('search', [SearchController::class, 'index']);
+        Route::get('settings/work-rules', [SettingsController::class, 'workRules']);
+        Route::put('settings/work-rules', [SettingsController::class, 'updateWorkRules']);
         Route::put('settings/workspace', [SettingsController::class, 'updateWorkspaceInfo']);
     });
 });

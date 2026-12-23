@@ -24,6 +24,17 @@ class TaskDetailResource extends JsonResource
             'comment' => $c->comment,
             'created_at' => $c->created_at?->toIso8601String(),
         ]));
+        $base['can'] = [
+            'update' => $request->user()?->can('update', $this->resource) ?? false,
+            'delete' => $request->user()?->can('delete', $this->resource) ?? false,
+        ];
+        $base['time_entries'] = $this->whenLoaded('timeEntries', fn () => $request->user()?->isGuest() ? [] : $this->timeEntries->map(fn ($e) => [
+            'id' => $e->id,
+            'user' => ['id' => $e->user->id, 'name' => $e->user->name],
+            'hours' => round($e->minutes / 60, 2),
+            'spent_on' => $e->spent_on->format('Y-m-d'),
+            'note' => $e->note,
+        ]));
         $base['attachments'] = $this->whenLoaded('attachments', fn () => $this->attachments->map(fn ($a) => [
             'id' => $a->id,
             'filename' => $a->filename,

@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Modules\Work\Services\TaskEstimator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +18,8 @@ use Illuminate\Validation\ValidationException;
  */
 class ProjectPlanImporter
 {
+    public function __construct(private readonly TaskEstimator $estimator, private readonly ProjectProgress $progress) {}
+
     /**
      * @param  array<string, mixed>  $plan  validated by ProjectImportRequest
      * @return array{project: Project, created: array<string, int>}
@@ -72,7 +75,7 @@ class ProjectPlanImporter
             }
 
             foreach ($plan['tasks'] ?? [] as $order => $row) {
-                $task = Task::firstOrCreate(
+                $task = Task::withoutEvents(fn () => Task::firstOrCreate(
                     ['code' => $row['code']],
                     $this->filled($row, except: ['sprint', 'milestone']) + [
                         'project_id' => $project->id,
@@ -85,14 +88,18 @@ class ProjectPlanImporter
                         'priority' => 'medium',
                         'completed_at' => ($row['status'] ?? null) === 'done' ? now() : null,
                     ]
-                );
+                ));
                 // Task codes are unique across the workspace, so never adopt another project's task silently.
                 if ($task->project_id !== $project->id) {
                     throw ValidationException::withMessages([
                         "tasks.{$order}.code" => "رمز المهمة {$row['code']} مستخدم في مشروع آخر / Task code {$row['code']} belongs to another project",
                     ]);
                 }
-                $created['tasks'] += (int) $task->wasRecentlyCreated;
+                if ($task->wasRecentlyCreated) {
+                    $this->estimator->fill($task);
+                    $task->saveQuietly();
+                    $created['tasks']++;
+                }
             }
 
             foreach ($plan['links'] ?? [] as $row) {
@@ -105,7 +112,7 @@ class ProjectPlanImporter
                 $created['notes'] += (int) $note->wasRecentlyCreated;
             }
 
-            $project->recalculateProgress();
+            $this->progress->refresh($project);
 
             return ['project' => $project, 'created' => $created];
         });

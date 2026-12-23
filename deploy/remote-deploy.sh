@@ -113,6 +113,10 @@ if [ "$FIRST_RUN" = 1 ] || [ ! -f .owner-created ]; then
   touch .owner-created
 fi
 
+# ---- weights for tasks created before weights existed ------------------------
+docker compose exec -T api php artisan workos:estimate-tasks \
+  || echo "::warning::workos:estimate-tasks did not complete, see the message above"
+
 # ---- account safety: no account may keep a published development password ----
 docker compose exec -T api php artisan workos:retire-default-passwords \
   || echo "::warning::workos:retire-default-passwords did not complete, see the message above"

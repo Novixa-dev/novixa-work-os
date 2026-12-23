@@ -25,6 +25,7 @@ class ProjectStoreRequest extends FormRequest
             'type' => ['required', Rule::in(['internal_product', 'client_delivery', 'operational'])],
             'status' => ['required', Rule::in(['planning', 'active', 'on_hold', 'completed', 'archived'])],
             'priority' => ['required', Rule::in(['low', 'medium', 'high', 'urgent'])],
+            'is_focused' => ['sometimes', 'boolean'],
             'lead_id' => ['nullable', 'exists:users,id'],
             'product_id' => ['nullable', 'exists:products,id'],
             'client_id' => ['nullable', 'exists:clients,id'],

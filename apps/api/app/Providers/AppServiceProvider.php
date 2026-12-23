@@ -13,6 +13,7 @@ use App\Modules\CRM\Policies\OpportunityPolicy;
 use App\Modules\Identity\Policies\UserPolicy;
 use App\Modules\Products\Policies\ProductPolicy;
 use App\Modules\Projects\Policies\ProjectPolicy;
+use App\Modules\Projects\Services\ProjectProgress;
 use App\Modules\Work\Policies\TaskPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -32,6 +33,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Task::saved(function (Task $task) {
+            if ($task->wasRecentlyCreated || $task->wasChanged(['status', 'points', 'project_id', 'milestone_id', 'parent_id'])) {
+                app(ProjectProgress::class)->taskChanged($task);
+            }
+        });
+        Task::deleted(fn (Task $task) => app(ProjectProgress::class)->taskChanged($task));
+
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Task::class, TaskPolicy::class);
