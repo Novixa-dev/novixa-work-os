@@ -87,6 +87,19 @@
       transition-[border-color,box-shadow] duration-150;
   }
 
+  /* Native arrows differ per browser and sit on the wrong side in RTL. */
+  select.field {
+    @apply appearance-none pe-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    background-position: right 0.625rem center;
+  }
+
+  [dir='rtl'] select.field {
+    background-position: left 0.625rem center;
+  }
+
   .skeleton {
     @apply relative overflow-hidden rounded-md bg-slate-200/70 dark:bg-white/[0.05];
   }

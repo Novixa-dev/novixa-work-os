@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { activeSprint, daysUntil, localDate, nextMilestone, projectHealth, summarizeTasks, workloadByAssignee } from '../utils/project-stats'
 import { formatDate } from '../utils/format-date'
 import { parsePlanFile } from '../utils/project-plan'
+import { applyDrop, mentionedIds, mentionQuery } from '../utils/task-board'
+import { portfolioColumn, PORTFOLIO } from '../utils/portfolio'
+import { formatMoney, fromMinor, toMinor } from '../utils/money'
+import { parseMarkdown } from '../utils/markdown'
 import { fieldErrors } from '../utils/api-errors'
 import * as optionLists from '../utils/project-options'
 import ar from '../locales/ar.json'
@@ -13,7 +17,7 @@ function task(overrides: Partial<ProjectTask> = {}): ProjectTask {
   return {
     id, code: `T-${id}`, title_ar: 'مهمة', title_en: null, description_ar: null, description_en: null,
     status: 'todo', priority: 'medium', assignee_id: null, assignee: null, reporter_id: null,
-    sprint_id: null, milestone_id: null, due_date: null, estimated_hours: null, is_taken: false, is_overdue: false,
+    sprint_id: null, milestone_id: null, due_date: null, estimated_hours: null, actual_hours: null, type: null, points: null, estimate_source: null, kanban_order: 0, project_id: null, is_taken: false, is_overdue: false,
     ...overrides,
   }
 }
@@ -33,6 +37,11 @@ describe('summarizeTasks()', () => {
     ])
     expect(summary).toMatchObject({ total: 3, done: 1, open: 2, overdue: 1, unassigned: 1, percent: 33, remainingHours: 4.5 })
     expect(summary.byStatus.cancelled).toBe(1)
+  })
+
+  it('weighs progress by points and never rounds up to 100%', () => {
+    expect(summarizeTasks([task({ status: 'done', points: 8 }), task({ points: 2 })]).percent).toBe(80)
+    expect(summarizeTasks([...Array(40)].map(() => task({ status: 'done', points: 13 })).concat(task({ points: 1 }))).percent).toBe(99)
   })
 
   it('is zero for no tasks or only cancelled ones', () => {
@@ -101,11 +110,54 @@ describe('formatDate()', () => {
 describe('parsePlanFile()', () => {
   it('reads a plan and counts its items', () => {
     const preview = parsePlanFile(JSON.stringify({ version: 1, project: { code: 'X', name_ar: 'س' }, tasks: [{}, {}] }))
-    expect(preview?.counts).toEqual({ milestones: 0, sprints: 0, tasks: 2, links: 0, notes: 0 })
+    expect(preview?.[0].counts).toEqual({ milestones: 0, sprints: 0, tasks: 2, links: 0, notes: 0 })
+  })
+
+  it('reads several plans, and rejects the file when one of them is broken', () => {
+    const plan = (code: string) => ({ version: 1, project: { code, name_ar: 'س' } })
+    expect(parsePlanFile(JSON.stringify({ version: 1, projects: [plan('A'), plan('B')] }))?.map((p) => p.plan.project.code)).toEqual(['A', 'B'])
+    expect(parsePlanFile(JSON.stringify({ version: 1, projects: [plan('A'), { version: 1 }] }))).toBeNull()
+    expect(parsePlanFile('{"version":1,"projects":[]}')).toBeNull()
   })
 
   it.each(['not json', 'null', '[]', '{"version":2,"project":{"code":"X","name_ar":"س"}}', '{"version":1}'])('rejects %s', (text) => {
     expect(parsePlanFile(text)).toBeNull()
+  })
+})
+
+describe('task board', () => {
+  it('moves a task and numbers the column in its new order', () => {
+    const [a, b, c] = [task(), task(), task({ status: 'done', kanban_order: 7 })]
+    const after = applyDrop([a, b, c], b.id, { status: 'in_progress' }, [b.id, a.id])
+    expect(after.map((t) => [t.status, t.kanban_order])).toEqual([['todo', 1], ['in_progress', 0], ['done', 7]])
+  })
+
+  it('finds mentions, preferring the longer name', () => {
+    const people = [{ id: 1, name: 'Ali' }, { id: 2, name: 'Ali Omar' }]
+    expect(mentionedIds('hi @Ali Omar', people)).toEqual([2])
+    expect(mentionedIds('@Ali Omar and @Ali', people)).toEqual([2, 1])
+    expect(mentionQuery('hello @Al')).toBe('Al')
+    expect(mentionQuery('mail a@b')).toBeNull()
+  })
+})
+
+describe('portfolioColumn()', () => {
+  it.each(PORTFOLIO)('a project dropped in $key stays there', ({ key, status, is_focused }) => {
+    expect(portfolioColumn({ status, is_focused })).toBe(key)
+  })
+  it('does not keep a finished project in focus', () => {
+    expect(portfolioColumn({ status: 'completed', is_focused: true })).toBe('done')
+  })
+})
+
+describe('money', () => {
+  it.each([['1,250.5', 125050], ['١٢٥٠٫٥', 125050], ['0.07', 7], ['1.234', null], ['-5', null], ['', null]])('reads %s', (text, minor) => {
+    expect(toMinor(text)).toBe(minor)
+  })
+  it('writes amounts back', () => {
+    expect(fromMinor(125050)).toBe('1250.5')
+    expect(formatMoney(125000, 'USD', 'en')).toBe('$1,250')
+    expect(formatMoney(125050, 'SAR', 'ar')).toBe('1,250.50 ر.س')
   })
 })
 
@@ -124,6 +176,7 @@ describe('option labels', () => {
     ['PROJECT_STATUSES', ar.status],
     ['TASK_STATUSES', ar.status],
     ['PRIORITIES', ar.priority],
+    ['TASK_TYPES', ar.work.types],
     ['MILESTONE_STATUSES', ar.projects.milestone_status],
     ['NOTE_TYPES', ar.projects.note_types],
     ['NOTE_ENVIRONMENTS', ar.projects.environments],
@@ -132,5 +185,17 @@ describe('option labels', () => {
     ['LINK_CATEGORIES', ar.projects.link_categories],
   ] as const)('every value of %s has a label', (list, labels) => {
     for (const value of optionLists[list]) expect(labels).toHaveProperty(value)
+  })
+})
+
+describe('parseMarkdown()', () => {
+  it('reads headings, lists, code and inline marks', () => {
+    const blocks = parseMarkdown('## عنوان\n\n1. **أولًا:** شغّل `up`\n2. ثانيًا\n\nنص [رابط](https://x.dev)\n```\na **b**\n```')
+    expect(blocks.map((b) => b.type)).toEqual(['heading', 'list', 'paragraph', 'code'])
+    expect(blocks[1]).toMatchObject({ ordered: true, items: [[{ text: 'أولًا:', mark: 'bold' }, { text: ' شغّل ' }, { text: 'up', mark: 'code' }], [{ text: 'ثانيًا' }]] })
+    expect(blocks[3]).toEqual({ type: 'code', text: 'a **b**' })
+  })
+  it('never links to a script', () => {
+    expect(parseMarkdown('[x](javascript:alert(1))')[0]).toMatchObject({ spans: [{ text: '[x](javascript:alert(1))' }] })
   })
 })

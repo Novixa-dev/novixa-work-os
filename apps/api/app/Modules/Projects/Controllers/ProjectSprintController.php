@@ -69,11 +69,17 @@ class ProjectSprintController extends Controller
             if ($status !== $sprint->status) {
                 $validated += $this->completion($status);
                 if ($status === 'completed' && $carryOverTo !== null) {
-                    $moved = $sprint->tasks()->whereNotIn('status', ['done', 'cancelled'])->update(['sprint_id' => $carryOverTo]);
+                    $moved = $this->carryOver($project, $sprint, $carryOverTo);
                 }
             }
 
+            $previousEnd = $sprint->end_date?->format('Y-m-d');
             $sprint->update($validated);
+            $newEnd = $sprint->fresh()?->end_date?->format('Y-m-d');
+            // Open tasks that were due at the end of the sprint move with it.
+            if ($previousEnd !== null && $newEnd !== null && $newEnd !== $previousEnd) {
+                $sprint->tasks()->whereNotIn('status', ['done', 'cancelled'])->whereDate('due_date', $previousEnd)->update(['due_date' => $newEnd]);
+            }
             AuditLog::log('project.sprint_updated', $project, [
                 'sprint_id' => $sprint->id,
                 'status' => $sprint->status,
@@ -97,6 +103,19 @@ class ProjectSprintController extends Controller
         AuditLog::log('project.sprint_deleted', $project, ['sprint_id' => $sprint->id, 'number' => $sprint->number]);
 
         return response()->json(['message' => 'تم حذف السبرنت وبقيت مهامه في المشروع / Sprint deleted, its tasks were kept']);
+    }
+
+    /** Moves unfinished tasks to the next sprint. Deadlines that the move makes impossible follow the new sprint. */
+    private function carryOver(Project $project, ProjectSprint $from, int $toId): int
+    {
+        $open = fn () => $from->tasks()->whereNotIn('status', ['done', 'cancelled']);
+        $newEnd = $project->sprints()->whereKey($toId)->first()?->end_date?->format('Y-m-d');
+
+        if ($newEnd !== null) {
+            $open()->where(fn ($q) => $q->whereNull('due_date')->orWhere('due_date', '<=', $from->end_date ?? now()))->update(['due_date' => $newEnd]);
+        }
+
+        return $open()->update(['sprint_id' => $toId]);
     }
 
     /** @return array<string, mixed> */

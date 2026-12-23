@@ -80,7 +80,7 @@
               </p>
 
               <span class="block text-[10px] text-slate-400 mt-2">
-                {{ formatDate(item.created_at) }}
+                {{ dateTime(item.created_at) }}
               </span>
             </div>
           </div>
@@ -101,6 +101,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, isRtl } = useI18n()
+const { dateTime } = useLocalized()
 const api = useApi()
 const router = useRouter()
 
@@ -150,17 +151,6 @@ async function markAllRead() {
     unreadCount.value = 0
     emit('updated')
   } catch (e) {}
-}
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  return d.toLocaleDateString(isRtl.value ? 'ar-SA' : 'en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 function close() {

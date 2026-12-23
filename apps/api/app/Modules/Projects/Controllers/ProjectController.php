@@ -13,6 +13,7 @@ use App\Support\PriorityOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ProjectController extends Controller
 {
@@ -31,6 +32,7 @@ class ProjectController extends Controller
             ->withCount([
                 'tasks as tasks_count' => fn ($q) => $q->whereNull('parent_id')->where('status', '!=', 'cancelled'),
                 'tasks as completed_tasks_count' => fn ($q) => $q->whereNull('parent_id')->where('status', 'done'),
+                'tasks as overdue_tasks_count' => fn ($q) => $q->whereNull('parent_id')->whereNotIn('status', ['done', 'cancelled'])->where('due_date', '<', now()->startOfDay()),
             ]);
 
         if ($request->filled('status')) {
@@ -56,7 +58,7 @@ class ProjectController extends Controller
             });
         }
 
-        $projects = $query->orderByRaw(PriorityOrder::SQL)->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request, 20));
+        $projects = $query->orderByDesc('is_focused')->orderBy('sort_order')->orderByRaw(PriorityOrder::SQL)->orderBy('created_at', 'desc')->paginate(Pagination::perPage($request, 20));
 
         return response()->json([
             'data' => ProjectResource::collection($projects->items()),
@@ -143,6 +145,28 @@ class ProjectController extends Controller
             'message' => 'تم تحديث بيانات المشروع / Project updated successfully',
             'project' => new ProjectResource($project),
         ]);
+    }
+
+    /** Drops a project into a portfolio column at a position. */
+    public function arrange(Request $request, Project $project): JsonResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['planning', 'active', 'on_hold', 'completed'])],
+            'is_focused' => ['required', 'boolean'],
+            'ordered_ids' => ['required', 'array', 'max:200'],
+            'ordered_ids.*' => ['integer'],
+        ]);
+
+        DB::transaction(function () use ($project, $validated) {
+            $project->update(['status' => $validated['status'], 'is_focused' => $validated['is_focused'], 'archived_at' => null]);
+            foreach ($validated['ordered_ids'] as $position => $id) {
+                Project::whereKey($id)->update(['sort_order' => $position]);
+            }
+            AuditLog::log('project.arranged', $project, ['status' => $project->status, 'is_focused' => $project->is_focused]);
+        });
+
+        return response()->json(['project' => new ProjectResource($project)]);
     }
 
     public function archive(Request $request, Project $project): JsonResponse

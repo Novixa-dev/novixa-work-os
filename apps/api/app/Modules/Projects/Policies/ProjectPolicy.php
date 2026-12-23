@@ -44,6 +44,12 @@ class ProjectPolicy
         return false;
     }
 
+    /** Contract values, payments and everybody's shares. */
+    public function manageFinance(User $user, Project $project): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function delete(User $user, Project $project): bool
     {
         return $user->isAdmin();

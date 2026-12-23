@@ -13,6 +13,8 @@ import {
   Search,
   Check,
   CheckCircle2,
+  Gauge,
+  LayoutTemplate,
   Lock,
   Mail,
   Phone,
@@ -35,7 +37,7 @@ const api = useApi()
 const { confirm } = useConfirm()
 const auth = useAuth()
 
-const activeTab = ref<'profile' | 'team' | 'workspace'>('profile')
+const activeTab = ref<'profile' | 'team' | 'workspace' | 'work' | 'templates'>('profile')
 const loading = ref(false)
 const saving = ref(false)
 const successMessage = ref('')
@@ -82,8 +84,8 @@ const workspaceForm = ref({
 async function loadProfile() {
   if (auth.user.value) {
     profileForm.value = {
-      locale: auth.user.value.locale || locale.value,
-      theme: auth.user.value.theme || theme.value,
+      locale: locale.value,
+      theme: theme.value,
       timezone: auth.user.value.timezone || 'Asia/Riyadh',
     }
   }
@@ -139,11 +141,18 @@ async function toggleUserActive(u: any) {
   }
 }
 
+/** A one-off password the admin hands over; ambiguous characters are left out. */
+function randomPassword(): string {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
+  const bytes = crypto.getRandomValues(new Uint32Array(14))
+  return `${[...bytes].map((n) => alphabet[n % alphabet.length]).join('')}!7`
+}
+
 function openAddUser() {
   newUserForm.value = {
     name: '',
     email: '',
-    password: 'Password123!',
+    password: randomPassword(),
     role: 'member',
     phone: '',
     job_title_ar: '',
@@ -242,10 +251,10 @@ onMounted(async () => {
     </div>
 
     <!-- Tabs Navigation -->
-    <div class="flex items-center border-b border-slate-200 dark:border-slate-800 gap-4 text-sm font-medium">
+    <div class="flex items-center overflow-x-auto border-b border-slate-200 dark:border-slate-800 gap-4 text-sm font-medium">
       <button
         type="button"
-        class="pb-3 px-1 border-b-2 flex items-center gap-2 transition-colors"
+        class="pb-3 px-1 border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors"
         :class="activeTab === 'profile' ? 'border-primary-600 text-primary-600 dark:text-primary-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
         @click="activeTab = 'profile'"
       >
@@ -256,7 +265,7 @@ onMounted(async () => {
       <button
         v-if="!auth.isGuest.value"
         type="button"
-        class="pb-3 px-1 border-b-2 flex items-center gap-2 transition-colors"
+        class="pb-3 px-1 border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors"
         :class="activeTab === 'team' ? 'border-primary-600 text-primary-600 dark:text-primary-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
         @click="activeTab = 'team'; loadTeam()"
       >
@@ -267,13 +276,27 @@ onMounted(async () => {
       <button
         v-if="auth.isAdmin.value"
         type="button"
-        class="pb-3 px-1 border-b-2 flex items-center gap-2 transition-colors"
+        class="pb-3 px-1 border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors"
         :class="activeTab === 'workspace' ? 'border-primary-600 text-primary-600 dark:text-primary-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
         @click="activeTab = 'workspace'; loadWorkspaceInfo()"
       >
         <Building class="w-4 h-4" />
         <span>{{ t('settings.workspace_tab') }}</span>
       </button>
+
+      <template v-if="auth.isAdmin.value">
+        <button
+          v-for="tab in ([{ id: 'work', icon: Gauge }, { id: 'templates', icon: LayoutTemplate }] as const)"
+          :key="tab.id"
+          type="button"
+          class="pb-3 px-1 border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors"
+          :class="activeTab === tab.id ? 'border-primary-600 text-primary-600 dark:text-primary-400 font-bold' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
+          @click="activeTab = tab.id"
+        >
+          <component :is="tab.icon" class="w-4 h-4" aria-hidden="true" />
+          <span>{{ t(`settings.${tab.id}_tab`) }}</span>
+        </button>
+      </template>
     </div>
 
     <!-- Alert Notices -->
@@ -434,7 +457,7 @@ onMounted(async () => {
       </div>
 
       <!-- Team Members Table -->
-      <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+      <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto shadow-sm">
         <table class="w-full text-left text-sm" :class="isRtl ? 'text-right' : 'text-left'">
           <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase font-medium text-slate-500 border-b border-slate-200 dark:border-slate-800">
             <tr>
@@ -575,6 +598,9 @@ onMounted(async () => {
       </UiCard>
     </div>
 
+    <SettingsWorkRules v-else-if="activeTab === 'work' && auth.isAdmin.value" />
+    <SettingsTemplates v-else-if="activeTab === 'templates' && auth.isAdmin.value" />
+
     <!-- Add Team Member Modal -->
     <UiModal
       v-model="showAddUserModal"
@@ -604,7 +630,9 @@ onMounted(async () => {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <UiInput
             v-model="newUserForm.password"
-            type="password"
+            type="text"
+            dir="ltr"
+            autocomplete="off"
             :label="locale === 'ar' ? 'كلمة المرور المؤقتة' : 'Temporary Password'"
             required
           />

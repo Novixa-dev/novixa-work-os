@@ -50,6 +50,8 @@ const titleKeys: Record<string, string> = {
   '/my-work': 'nav.my_work',
   '/tasks': 'nav.tasks',
   '/projects': 'nav.projects',
+  '/team': 'nav.effort',
+  '/finance': 'nav.finance',
   '/products': 'nav.products',
   '/crm': 'nav.crm',
   '/knowledge': 'nav.knowledge',

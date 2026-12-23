@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { Hand, Pencil, Undo2 } from 'lucide-vue-next'
+import { Hand, Undo2 } from 'lucide-vue-next'
 import type { ProjectTask, TaskStatus } from '~/types/project'
 import { TASK_STATUSES } from '~/utils/project-options'
 import { isOpenTask } from '~/utils/project-stats'
 
 const props = defineProps<{ task: ProjectTask }>()
-const emit = defineEmits<{ edit: [task: ProjectTask] }>()
 
 const { api, run, canContribute, canEditTask } = useProjectHub()
 const auth = useAuth()
@@ -48,9 +47,6 @@ async function setStatus(event: Event) {
     </button>
     <button v-else-if="mine" type="button" class="icon-btn-sm" :disabled="busy" :title="t('projects.release_task')" :aria-label="`${t('projects.release_task')}: ${task.code}`" @click="act(() => api.post(`/tasks/${task.id}/release`))">
       <Undo2 class="w-4 h-4 rtl:-scale-x-100" aria-hidden="true" />
-    </button>
-    <button v-if="editable" type="button" class="icon-btn-sm" :title="t('tasks.edit_task')" :aria-label="`${t('tasks.edit_task')}: ${task.code}`" @click="emit('edit', task)">
-      <Pencil class="w-4 h-4" aria-hidden="true" />
     </button>
   </div>
 </template>

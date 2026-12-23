@@ -1,345 +1,190 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import {
-  BookOpen,
-  Plus,
-  Search,
-  FileText,
-  Bookmark,
-  Calendar,
-  User as UserIcon,
-  Layers,
-  ChevronRight,
-  ChevronLeft,
-  Share2,
-  Printer
-} from 'lucide-vue-next'
-import { useI18n } from '~/composables/useI18n'
-import { useApi } from '~/composables/useApi'
-import { useAuth } from '~/composables/useAuth'
-import UiCard from '~/components/ui/UiCard.vue'
-import UiBadge from '~/components/ui/UiBadge.vue'
-import UiButton from '~/components/ui/UiButton.vue'
-import UiInput from '~/components/ui/UiInput.vue'
-import UiSelect from '~/components/ui/UiSelect.vue'
-import UiTextarea from '~/components/ui/UiTextarea.vue'
-import UiModal from '~/components/ui/UiModal.vue'
+import { BookOpen, FileText, Pencil, Plus, Search, Trash2 } from 'lucide-vue-next'
+import type { PersonRef } from '~/types/project'
+import { fieldErrors } from '~/utils/api-errors'
+import { plainText } from '~/utils/markdown'
 
-const { t, locale, isRtl } = useI18n()
+interface KnowledgeDoc {
+  id: number
+  title_ar: string
+  title_en: string | null
+  slug: string
+  category: string
+  content_ar: string
+  content_en: string | null
+  author: PersonRef | null
+  can_edit: boolean
+  created_at: string
+  updated_at: string
+}
+
+const CATEGORIES = ['sop', 'architecture', 'playbook', 'onboarding'] as const
+
 const api = useApi()
 const auth = useAuth()
+const { t, isRtl } = useI18n()
+const { field, date, options } = useLocalized()
+const { confirm } = useConfirm()
 
+const docs = ref<KnowledgeDoc[]>([])
 const loading = ref(true)
-const pages = ref<any[]>([])
-const selectedCategory = ref('')
-const searchQuery = ref('')
-const selectedPage = ref<any>(null)
+const failed = ref(false)
+const category = ref('')
+const search = ref('')
+const selectedId = ref<number | null>(null)
+const selected = computed(() => docs.value.find((doc) => doc.id === selectedId.value) ?? docs.value[0] ?? null)
 
-// Modal
-const showCreateModal = ref(false)
-const submitting = ref(false)
-const formError = ref('')
+const formOpen = ref(false)
+const editing = ref<KnowledgeDoc | null>(null)
+const saving = ref(false)
+const errors = ref<Record<string, string>>({})
+const form = ref(blank())
 
-const pageForm = ref({
-  title_ar: '',
-  title_en: '',
-  slug: '',
-  category: 'sop',
-  content_ar: '',
-  content_en: '',
+function blank() {
+  const from = editing.value
+  return {
+    title_ar: from?.title_ar ?? '',
+    title_en: from?.title_en ?? '',
+    slug: from?.slug ?? '',
+    category: from?.category ?? 'sop',
+    content_ar: from?.content_ar ?? '',
+    content_en: from?.content_en ?? '',
+  }
+}
+
+let latestRequest = 0
+async function load() {
+  const request = ++latestRequest
+  failed.value = false
+  try {
+    const res = await api.get<{ data: KnowledgeDoc[] }>('/knowledge', { params: { category: category.value || undefined, search: search.value || undefined } })
+    if (request === latestRequest) docs.value = res.data
+  } catch {
+    if (request === latestRequest) failed.value = true
+  } finally {
+    if (request === latestRequest) loading.value = false
+  }
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+watch(search, () => {
+  clearTimeout(timer)
+  timer = setTimeout(load, 300)
 })
+watch(category, load)
+onBeforeUnmount(() => clearTimeout(timer))
+onMounted(load)
 
-const categories = [
-  { id: '', label_ar: 'جميع الوثائق', label_en: 'All Documents' },
-  { id: 'sop', label_ar: 'إجراءات تشغيل قياسية (SOP)', label_en: 'Standard Operating Procedures' },
-  { id: 'architecture', label_ar: 'قرارات هندسية (ADR)', label_en: 'Architecture Decisions' },
-  { id: 'playbook', label_ar: 'أدلة إرشادية (Playbooks)', label_en: 'Operational Playbooks' },
-  { id: 'onboarding', label_ar: 'تأهيل الفريق (Onboarding)', label_en: 'Team Onboarding' },
-]
+function openForm(doc: KnowledgeDoc | null) {
+  editing.value = doc
+  form.value = blank()
+  errors.value = {}
+  formOpen.value = true
+}
 
-async function fetchPages() {
-  loading.value = true
+async function save() {
+  saving.value = true
+  errors.value = {}
+  const body = { ...form.value, title_en: form.value.title_en || null, content_en: form.value.content_en || null }
   try {
-    const params: any = {}
-    if (selectedCategory.value) params.category = selectedCategory.value
-    if (searchQuery.value) params.search = searchQuery.value
-
-    const res = await api.get('/knowledge', { params })
-    pages.value = (Array.isArray(res.data) ? res.data : [])
-
-    if (pages.value.length > 0 && !selectedPage.value) {
-      selectedPage.value = pages.value[0]
-    }
+    const res = editing.value
+      ? await api.put<{ page: { id: number } }>(`/knowledge/${editing.value.id}`, body)
+      : await api.post<{ page: { id: number } }>('/knowledge', body)
+    selectedId.value = res.page.id
+    formOpen.value = false
+    await load()
   } catch (err) {
-    console.error('Failed to load knowledge pages', err)
+    errors.value = fieldErrors(err, isRtl.value)
   } finally {
-    loading.value = false
+    saving.value = false
   }
 }
 
-function selectDoc(page: any) {
-  selectedPage.value = page
-}
-
-function openCreateModal() {
-  pageForm.value = {
-    title_ar: '',
-    title_en: '',
-    slug: `sop-${Math.floor(100 + Math.random() * 900)}`,
-    category: 'sop',
-    content_ar: '',
-    content_en: '',
-  }
-  formError.value = ''
-  showCreateModal.value = true
-}
-
-async function handleCreatePage() {
-  if (!pageForm.value.title_ar || !pageForm.value.content_ar || !pageForm.value.slug) {
-    formError.value = locale.value === 'ar' ? 'العنوان والمحتوى والرمز مطلوبان' : 'Title, Content and Slug are required'
-    return
-  }
-  submitting.value = true
-  formError.value = ''
+async function remove(doc: KnowledgeDoc) {
+  const ok = await confirm({ title: t('knowledge.delete'), message: field(doc, 'title'), confirmLabel: t('projects.delete'), danger: true })
+  if (!ok) return
   try {
-    const res = await api.post('/knowledge', pageForm.value)
-    showCreateModal.value = false
-    await fetchPages()
-    if (res.page) {
-      selectedPage.value = res.page
-    }
-  } catch (err: any) {
-    formError.value = err?.data?.message || 'Failed to create page'
-  } finally {
-    submitting.value = false
+    await api.delete(`/knowledge/${doc.id}`)
+    await load()
+  } catch {
+    // toasted by useApi
   }
 }
-
-onMounted(fetchPages)
 </script>
 
 <template>
   <div class="space-y-6">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-          <BookOpen class="w-7 h-7 text-primary-600 dark:text-primary-400" />
-          {{ t('knowledge.title') }}
-        </h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {{ locale === 'ar' ? 'المستودع المعرفي الداخلي، إجراءات التشغيل القياسية، التوثيق الهندسي، وأدلة العمل' : 'Internal knowledge repository, standard operating procedures, and engineering ADRs.' }}
-        </p>
+        <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white">{{ t('knowledge.title') }}</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1.5">{{ t('knowledge.hint') }}</p>
       </div>
-
-      <UiButton
-        v-if="!auth.isGuest.value"
-        variant="primary"
-        class="flex items-center gap-1.5"
-        @click="openCreateModal"
-      >
-        <Plus class="w-4 h-4" />
-        {{ t('knowledge.create_page') }}
-      </UiButton>
+      <UiButton v-if="!auth.isGuest.value" class="self-start sm:self-auto" @click="openForm(null)"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('knowledge.create_page') }}</UiButton>
     </div>
 
-    <!-- Category Pills & Search -->
-    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
-        <button
-          v-for="cat in categories"
-          :key="cat.id"
-          type="button"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors"
-          :class="selectedCategory === cat.id ? 'bg-primary-600 text-white shadow-xs' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'"
-          @click="selectedCategory = cat.id; fetchPages()"
-        >
-          {{ locale === 'ar' ? cat.label_ar : cat.label_en }}
-        </button>
+    <div class="surface flex flex-col sm:flex-row gap-2.5 p-2.5">
+      <div class="relative flex-1">
+        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" aria-hidden="true" />
+        <input v-model="search" type="search" class="field h-10 ps-10 pe-3.5" :placeholder="t('knowledge.search')" :aria-label="t('knowledge.search')" />
       </div>
-
-      <div class="relative w-full md:w-64">
-        <Search class="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2" :class="isRtl ? 'right-3' : 'left-3'" />
-        <input
-          v-model="searchQuery"
-          type="text"
-          :placeholder="locale === 'ar' ? 'بحث في الوثائق...' : 'Search docs...'"
-          class="w-full text-xs bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg py-1.5 focus:ring-2 focus:ring-primary-500 focus:outline-none text-slate-900 dark:text-white"
-          :class="isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'"
-          @input="fetchPages"
-        />
-      </div>
+      <select v-model="category" class="field h-10 px-3 sm:!w-60 cursor-pointer dark:bg-[#0F1628]" :aria-label="t('knowledge.category')">
+        <option value="">{{ t('knowledge.all') }}</option>
+        <option v-for="o in options(CATEGORIES, 'knowledge')" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
     </div>
 
-    <!-- Loading -->
-    <div v-if="loading" class="py-16 text-center text-slate-400 flex flex-col items-center justify-center">
-      <div class="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-      <p class="text-sm">{{ t('app.loading') }}</p>
-    </div>
+    <div v-if="loading" class="skeleton h-80 rounded-2xl" role="status"><span class="sr-only">{{ t('app.loading') }}</span></div>
+    <ProjectEmpty v-else-if="failed" :icon="BookOpen" :title="t('app.error')"><UiButton variant="outline" @click="load">{{ t('app.retry') }}</UiButton></ProjectEmpty>
+    <ProjectEmpty v-else-if="!selected" :icon="FileText" :title="t('knowledge.empty')" />
 
-    <!-- Empty State -->
-    <div v-else-if="pages.length === 0" class="py-16 text-center bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-300 dark:border-slate-800 p-8">
-      <FileText class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-      <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
-        {{ locale === 'ar' ? 'لا توجد وثائق متطابقة' : 'No documents found' }}
-      </h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-4">
-        {{ locale === 'ar' ? 'ابدأ بتوثيق أول إجراء تشغيل قياسي أو قرار هندسي للمؤسسة.' : 'Start by documenting your first SOP or ADR.' }}
-      </p>
-      <UiButton v-if="!auth.isGuest.value" variant="primary" @click="openCreateModal">
-        <Plus class="w-4 h-4 inline mr-1" />
-        {{ t('knowledge.create_page') }}
-      </UiButton>
-    </div>
+    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <ul class="lg:col-span-4 space-y-2">
+        <li v-for="doc in docs" :key="doc.id">
+          <button
+            type="button"
+            class="w-full text-start p-3.5 rounded-xl border transition-colors"
+            :class="selected.id === doc.id ? 'bg-primary-50/60 dark:bg-primary-500/10 border-primary-300 dark:border-primary-500/40' : 'bg-white dark:bg-[#0F1628] border-slate-200 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/[0.14]'"
+            :aria-pressed="selected.id === doc.id"
+            @click="selectedId = doc.id"
+          >
+            <span class="block text-sm font-bold text-slate-900 dark:text-white">{{ field(doc, 'title') }}</span>
+            <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ t(`knowledge.${doc.category}`) }}</span>
+            <span class="text-xs leading-relaxed text-slate-500 dark:text-slate-400 line-clamp-2 mt-1.5">{{ plainText(field(doc, 'content')) }}</span>
+          </button>
+        </li>
+      </ul>
 
-    <!-- Master-Detail Layout -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Documents Sidebar List (4 cols) -->
-      <div class="lg:col-span-4 space-y-2">
-        <div
-          v-for="doc in pages"
-          :key="doc.id"
-          class="p-3.5 rounded-xl border cursor-pointer transition-all"
-          :class="selectedPage?.id === doc.id ? 'bg-primary-50/50 dark:bg-primary-950/20 border-primary-300 dark:border-primary-800 shadow-xs' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'"
-          @click="selectDoc(doc)"
-        >
-          <div class="flex items-center justify-between text-[11px] mb-1.5">
-            <span class="font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-              #{{ doc.slug }}
-            </span>
-            <UiBadge :variant="doc.category === 'sop' ? 'info' : doc.category === 'architecture' ? 'purple' : 'warning'">
-              {{ doc.category.toUpperCase() }}
-            </UiBadge>
-          </div>
-
-          <h3 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-1 mb-1">
-            {{ locale === 'ar' ? (doc.title_ar || doc.title_en) : (doc.title_en || doc.title_ar) }}
-          </h3>
-
-          <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-2">
-            {{ (locale === 'ar' ? doc.content_ar : doc.content_en) || doc.content_ar }}
-          </p>
-
-          <div class="flex items-center justify-between text-[10px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-            <span class="flex items-center gap-1">
-              <UserIcon class="w-3 h-3" />
-              {{ doc.author?.name || 'Novixa Core' }}
-            </span>
-            <span class="flex items-center gap-1">
-              <Calendar class="w-3 h-3" />
-              {{ doc.created_at ? new Date(doc.created_at).toLocaleDateString() : '' }}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Document Reader Main Pane (8 cols) -->
-      <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm min-h-[500px]">
-        <div v-if="selectedPage">
-          <!-- Doc Header -->
-          <div class="pb-5 mb-5 border-b border-slate-200 dark:border-slate-800">
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2">
-                <UiBadge variant="primary">
-                  {{ selectedPage.category.toUpperCase() }}
-                </UiBadge>
-                <span class="text-xs font-mono text-slate-400">ID: {{ selectedPage.slug }}</span>
-              </div>
-              <div class="flex items-center gap-1">
-                <span class="text-xs text-slate-400 flex items-center gap-1">
-                  <UserIcon class="w-3.5 h-3.5" />
-                  {{ selectedPage.author?.name || 'Novixa' }}
-                </span>
-              </div>
-            </div>
-
-            <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-2 leading-tight">
-              {{ locale === 'ar' ? (selectedPage.title_ar || selectedPage.title_en) : (selectedPage.title_en || selectedPage.title_ar) }}
-            </h2>
-
-            <div v-if="locale === 'ar' && selectedPage.title_en" class="text-xs font-medium text-slate-400">
-              {{ selectedPage.title_en }}
+      <article class="lg:col-span-8 surface p-5 sm:p-6 min-w-0">
+        <header class="pb-4 mb-4 border-b border-slate-100 dark:border-white/[0.06]">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="text-xl font-bold leading-snug text-slate-900 dark:text-white">{{ field(selected, 'title') }}</h2>
+            <div v-if="selected.can_edit" class="flex shrink-0">
+              <button type="button" class="icon-btn-sm" :title="t('projects.edit')" :aria-label="t('projects.edit')" @click="openForm(selected)"><Pencil class="w-4 h-4" aria-hidden="true" /></button>
+              <button type="button" class="icon-btn-sm hover:!text-rose-600" :title="t('projects.delete')" :aria-label="t('projects.delete')" @click="remove(selected)"><Trash2 class="w-4 h-4" aria-hidden="true" /></button>
             </div>
           </div>
-
-          <!-- Doc Content (Markdown-like formatting with pre-wrap) -->
-          <div class="prose dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 text-sm leading-relaxed whitespace-pre-wrap font-sans">
-            {{ (locale === 'ar' ? selectedPage.content_ar : selectedPage.content_en) || selectedPage.content_ar }}
-          </div>
-        </div>
-      </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">{{ selected.author?.name }} · {{ t('knowledge.updated', { date: date(selected.updated_at) }) }}</p>
+        </header>
+        <UiMarkdown :source="field(selected, 'content')" />
+      </article>
     </div>
 
-    <!-- Create Page Modal -->
-    <UiModal
-      v-model="showCreateModal"
-      :title="t('knowledge.create_page')"
-      max-width="2xl"
-    >
-      <form class="space-y-4" @submit.prevent="handleCreatePage">
-        <div v-if="formError" class="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 text-xs">
-          {{ formError }}
+    <UiModal v-model="formOpen" :title="t(editing ? 'knowledge.edit' : 'knowledge.create_page')" max-width="2xl">
+      <form id="knowledge-form" class="space-y-4" @submit.prevent="save">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <UiInput v-model="form.title_ar" :label="t('projects.title_ar')" :error="errors.title_ar" required />
+          <UiInput v-model="form.title_en" :label="t('projects.title_en')" :error="errors.title_en" dir="ltr" />
+          <UiInput v-model="form.slug" :label="t('knowledge.slug')" :error="errors.slug" dir="ltr" placeholder="deploy-guide" required />
+          <UiSelect v-model="form.category" :label="t('knowledge.category')" :options="options(CATEGORIES, 'knowledge')" />
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <UiInput
-              v-model="pageForm.title_ar"
-              :label="locale === 'ar' ? 'عنوان الوثيقة (بالعربية)' : 'Document Title (Arabic)'"
-              placeholder="مثال: إجراءات نشر وتحديث خوادم الإنتاج"
-              required
-            />
-          </div>
-          <UiInput
-            v-model="pageForm.slug"
-            label="Slug / المعرف الفريد"
-            placeholder="deploy-vps-sop"
-            required
-          />
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <UiInput
-            v-model="pageForm.title_en"
-            :label="locale === 'ar' ? 'عنوان الوثيقة (بالإنجليزية)' : 'Document Title (English)'"
-            placeholder="e.g. Production Deployment SOP"
-          />
-          <UiSelect
-            v-model="pageForm.category"
-            :label="t('knowledge.category')"
-            :options="[
-              { value: 'sop', label: 'إجراء تشغيل قياسي (SOP)' },
-              { value: 'architecture', label: 'قرار معماري / تقني (ADR)' },
-              { value: 'playbook', label: 'دليل تشغيلي (Playbook)' },
-              { value: 'onboarding', label: 'دليل تأهيل الفريق (Onboarding)' }
-            ]"
-          />
-        </div>
-
-        <UiTextarea
-          v-model="pageForm.content_ar"
-          :label="locale === 'ar' ? 'محتوى الوثيقة بالتفصيل (يدعم التنسيق والفقرات)' : 'Content (Arabic)'"
-          :rows="8"
-          required
-          placeholder="اكتب تفاصيل الإجراء، الخطوات، والمسؤوليات..."
-        />
-
-        <UiTextarea
-          v-model="pageForm.content_en"
-          :label="locale === 'ar' ? 'المحتوى (بالإنجليزية - اختياري)' : 'Content (English)'"
-          :rows="4"
-          placeholder="English content version if available..."
-        />
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-          <UiButton type="button" variant="outline" @click="showCreateModal = false">
-            {{ locale === 'ar' ? 'إلغاء' : 'Cancel' }}
-          </UiButton>
-          <UiButton type="submit" variant="primary" :disabled="submitting">
-            {{ submitting ? t('app.loading') : (locale === 'ar' ? 'نشر الوثيقة' : 'Publish Document') }}
-          </UiButton>
-        </div>
+        <UiTextarea v-model="form.content_ar" :label="t('knowledge.content_ar')" :rows="10" :error="errors.content_ar" required />
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('knowledge.format_hint') }}</p>
+        <UiTextarea v-model="form.content_en" :label="t('knowledge.content_en')" :rows="5" :error="errors.content_en" dir="ltr" />
       </form>
+      <template #footer>
+        <UiButton variant="outline" @click="formOpen = false">{{ t('projects.cancel') }}</UiButton>
+        <UiButton type="submit" form="knowledge-form" :loading="saving">{{ t('projects.save') }}</UiButton>
+      </template>
     </UiModal>
   </div>
 </template>

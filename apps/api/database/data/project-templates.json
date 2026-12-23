@@ -1,0 +1,703 @@
+[
+ {
+  "name_ar": "موقع تعريفي",
+  "name_en": "Company website",
+  "description_ar": "موقع شركة أو صفحة هبوط: محتوى وتصميم وبرمجة وإطلاق.",
+  "phases": [
+   {
+    "title_ar": "الانطلاق والتحليل",
+    "title_en": "Kick-off and analysis",
+    "tasks": [
+     {
+      "title_ar": "اجتماع الانطلاق وتوثيق الأهداف",
+      "title_en": "Kick-off meeting and written goals",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     },
+     {
+      "title_ar": "جمع المتطلبات والأسئلة المفتوحة",
+      "title_en": "Collect requirements and open questions",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "تحديد النطاق ومعايير القبول",
+      "title_en": "Define scope and acceptance criteria",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "إنشاء المستودع وبيئة التطوير",
+      "title_en": "Create the repository and development environment",
+      "type": "infra",
+      "priority": "medium",
+      "points": 2
+     }
+    ]
+   },
+   {
+    "title_ar": "المحتوى والتصميم",
+    "title_en": "Content and design",
+    "tasks": [
+     {
+      "title_ar": "خريطة الموقع وهيكل الصفحات",
+      "title_en": "Sitemap and page structure",
+      "type": "design",
+      "priority": "medium",
+      "points": 2
+     },
+     {
+      "title_ar": "كتابة المحتوى بالعربية والإنجليزية",
+      "title_en": "Write Arabic and English content",
+      "type": "docs",
+      "priority": "medium",
+      "points": 5
+     },
+     {
+      "title_ar": "تصميم الصفحة الرئيسية",
+      "title_en": "Design the home page",
+      "type": "design",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "تصميم الصفحات الداخلية",
+      "title_en": "Design the inner pages",
+      "type": "design",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "البرمجة",
+    "title_en": "Development",
+    "tasks": [
+     {
+      "title_ar": "برمجة الواجهة المتجاوبة",
+      "title_en": "Build the responsive interface",
+      "type": "feature",
+      "priority": "high",
+      "points": 8
+     },
+     {
+      "title_ar": "نموذج التواصل وحمايته",
+      "title_en": "Contact form with spam protection",
+      "type": "feature",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "تهيئة محركات البحث والبيانات المنظمة",
+      "title_en": "SEO and structured data",
+      "type": "feature",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "تحسين السرعة والصور",
+      "title_en": "Optimise speed and images",
+      "type": "feature",
+      "priority": "medium",
+      "points": 3
+     }
+    ]
+   },
+   {
+    "title_ar": "الجودة",
+    "title_en": "Quality",
+    "tasks": [
+     {
+      "title_ar": "اختبار الرحلات الأساسية",
+      "title_en": "Test the main user journeys",
+      "type": "test",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "مراجعة الأمان والصلاحيات",
+      "title_en": "Security and permissions review",
+      "type": "test",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "مراجعة العربية والجوال وإمكانية الوصول",
+      "title_en": "Review Arabic, mobile and accessibility",
+      "type": "test",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "إصلاح ملاحظات العميل",
+      "title_en": "Fix client feedback",
+      "type": "bug",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "الإطلاق والتسليم",
+    "title_en": "Launch and handover",
+    "tasks": [
+     {
+      "title_ar": "إعداد بيئة الإنتاج والنطاق والشهادة",
+      "title_en": "Set up production, domain and certificate",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "النسخ الاحتياطي والمراقبة",
+      "title_en": "Backups and monitoring",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "الإطلاق وفحص ما بعد النشر",
+      "title_en": "Launch and post-deploy check",
+      "type": "infra",
+      "priority": "urgent",
+      "points": 2
+     },
+     {
+      "title_ar": "دليل المستخدم وتسليم الحسابات",
+      "title_en": "User guide and account handover",
+      "type": "docs",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "جلسة تدريب واعتماد العميل",
+      "title_en": "Training session and client sign-off",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name_ar": "نظام ويب",
+  "name_en": "Web application",
+  "description_ar": "نظام إداري أو منصة: قاعدة بيانات وواجهة برمجية ولوحة تحكم.",
+  "phases": [
+   {
+    "title_ar": "الانطلاق والتحليل",
+    "title_en": "Kick-off and analysis",
+    "tasks": [
+     {
+      "title_ar": "اجتماع الانطلاق وتوثيق الأهداف",
+      "title_en": "Kick-off meeting and written goals",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     },
+     {
+      "title_ar": "جمع المتطلبات والأسئلة المفتوحة",
+      "title_en": "Collect requirements and open questions",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "تحديد النطاق ومعايير القبول",
+      "title_en": "Define scope and acceptance criteria",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "إنشاء المستودع وبيئة التطوير",
+      "title_en": "Create the repository and development environment",
+      "type": "infra",
+      "priority": "medium",
+      "points": 2
+     }
+    ]
+   },
+   {
+    "title_ar": "التصميم والمعمارية",
+    "title_en": "Design and architecture",
+    "tasks": [
+     {
+      "title_ar": "نموذج البيانات والمعمارية",
+      "title_en": "Data model and architecture",
+      "type": "planning",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "تصميم الشاشات الأساسية",
+      "title_en": "Design the main screens",
+      "type": "design",
+      "priority": "high",
+      "points": 8
+     },
+     {
+      "title_ar": "نظام التصميم والمكونات",
+      "title_en": "Design system and components",
+      "type": "design",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "النواة",
+    "title_en": "Core",
+    "tasks": [
+     {
+      "title_ar": "الدخول والأدوار والصلاحيات",
+      "title_en": "Sign-in, roles and permissions",
+      "type": "feature",
+      "priority": "high",
+      "points": 8
+     },
+     {
+      "title_ar": "الوحدة الأساسية الأولى",
+      "title_en": "First core module",
+      "type": "feature",
+      "priority": "high",
+      "points": 13
+     },
+     {
+      "title_ar": "الوحدة الأساسية الثانية",
+      "title_en": "Second core module",
+      "type": "feature",
+      "priority": "medium",
+      "points": 13
+     },
+     {
+      "title_ar": "الإشعارات",
+      "title_en": "Notifications",
+      "type": "feature",
+      "priority": "medium",
+      "points": 5
+     },
+     {
+      "title_ar": "التقارير والتصدير",
+      "title_en": "Reports and export",
+      "type": "feature",
+      "priority": "medium",
+      "points": 8
+     }
+    ]
+   },
+   {
+    "title_ar": "الجودة",
+    "title_en": "Quality",
+    "tasks": [
+     {
+      "title_ar": "اختبار الرحلات الأساسية",
+      "title_en": "Test the main user journeys",
+      "type": "test",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "مراجعة الأمان والصلاحيات",
+      "title_en": "Security and permissions review",
+      "type": "test",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "مراجعة العربية والجوال وإمكانية الوصول",
+      "title_en": "Review Arabic, mobile and accessibility",
+      "type": "test",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "إصلاح ملاحظات العميل",
+      "title_en": "Fix client feedback",
+      "type": "bug",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "الإطلاق والتسليم",
+    "title_en": "Launch and handover",
+    "tasks": [
+     {
+      "title_ar": "إعداد بيئة الإنتاج والنطاق والشهادة",
+      "title_en": "Set up production, domain and certificate",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "النسخ الاحتياطي والمراقبة",
+      "title_en": "Backups and monitoring",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "الإطلاق وفحص ما بعد النشر",
+      "title_en": "Launch and post-deploy check",
+      "type": "infra",
+      "priority": "urgent",
+      "points": 2
+     },
+     {
+      "title_ar": "دليل المستخدم وتسليم الحسابات",
+      "title_en": "User guide and account handover",
+      "type": "docs",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "جلسة تدريب واعتماد العميل",
+      "title_en": "Training session and client sign-off",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name_ar": "تطبيق جوال",
+  "name_en": "Mobile app",
+  "description_ar": "تطبيق آيفون وأندرويد مع واجهة برمجية ونشر في المتاجر.",
+  "phases": [
+   {
+    "title_ar": "الانطلاق والتحليل",
+    "title_en": "Kick-off and analysis",
+    "tasks": [
+     {
+      "title_ar": "اجتماع الانطلاق وتوثيق الأهداف",
+      "title_en": "Kick-off meeting and written goals",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     },
+     {
+      "title_ar": "جمع المتطلبات والأسئلة المفتوحة",
+      "title_en": "Collect requirements and open questions",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "تحديد النطاق ومعايير القبول",
+      "title_en": "Define scope and acceptance criteria",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "إنشاء المستودع وبيئة التطوير",
+      "title_en": "Create the repository and development environment",
+      "type": "infra",
+      "priority": "medium",
+      "points": 2
+     }
+    ]
+   },
+   {
+    "title_ar": "تجربة المستخدم",
+    "title_en": "User experience",
+    "tasks": [
+     {
+      "title_ar": "رحلات المستخدم والمخططات",
+      "title_en": "User flows and wireframes",
+      "type": "design",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "تصميم الشاشات",
+      "title_en": "Design the screens",
+      "type": "design",
+      "priority": "high",
+      "points": 8
+     }
+    ]
+   },
+   {
+    "title_ar": "التطوير",
+    "title_en": "Development",
+    "tasks": [
+     {
+      "title_ar": "الواجهة البرمجية",
+      "title_en": "Backend API",
+      "type": "feature",
+      "priority": "high",
+      "points": 13
+     },
+     {
+      "title_ar": "هيكل التطبيق والتنقل",
+      "title_en": "App shell and navigation",
+      "type": "feature",
+      "priority": "medium",
+      "points": 5
+     },
+     {
+      "title_ar": "الشاشات الأساسية",
+      "title_en": "Main screens",
+      "type": "feature",
+      "priority": "high",
+      "points": 13
+     },
+     {
+      "title_ar": "الإشعارات الفورية",
+      "title_en": "Push notifications",
+      "type": "feature",
+      "priority": "medium",
+      "points": 5
+     },
+     {
+      "title_ar": "العمل دون اتصال",
+      "title_en": "Offline support",
+      "type": "feature",
+      "priority": "medium",
+      "points": 8
+     }
+    ]
+   },
+   {
+    "title_ar": "الجودة",
+    "title_en": "Quality",
+    "tasks": [
+     {
+      "title_ar": "اختبار الرحلات الأساسية",
+      "title_en": "Test the main user journeys",
+      "type": "test",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "مراجعة الأمان والصلاحيات",
+      "title_en": "Security and permissions review",
+      "type": "test",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "مراجعة العربية والجوال وإمكانية الوصول",
+      "title_en": "Review Arabic, mobile and accessibility",
+      "type": "test",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "إصلاح ملاحظات العميل",
+      "title_en": "Fix client feedback",
+      "type": "bug",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "النشر",
+    "title_en": "Release",
+    "tasks": [
+     {
+      "title_ar": "حسابات المتاجر وصفحة التطبيق",
+      "title_en": "Store accounts and listing",
+      "type": "planning",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "نسخة تجريبية للمختبرين",
+      "title_en": "Beta release to testers",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "النشر في المتاجر",
+      "title_en": "Publish to the stores",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name_ar": "تخصيص نظام ERP",
+  "name_en": "ERP customization",
+  "description_ar": "تهيئة ERPNext لعميل: تحليل وتهيئة وترحيل بيانات وتدريب.",
+  "phases": [
+   {
+    "title_ar": "الانطلاق والتحليل",
+    "title_en": "Kick-off and analysis",
+    "tasks": [
+     {
+      "title_ar": "اجتماع الانطلاق وتوثيق الأهداف",
+      "title_en": "Kick-off meeting and written goals",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     },
+     {
+      "title_ar": "جمع المتطلبات والأسئلة المفتوحة",
+      "title_en": "Collect requirements and open questions",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "تحديد النطاق ومعايير القبول",
+      "title_en": "Define scope and acceptance criteria",
+      "type": "planning",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "إنشاء المستودع وبيئة التطوير",
+      "title_en": "Create the repository and development environment",
+      "type": "infra",
+      "priority": "medium",
+      "points": 2
+     }
+    ]
+   },
+   {
+    "title_ar": "التهيئة",
+    "title_en": "Configuration",
+    "tasks": [
+     {
+      "title_ar": "الشركة ودليل الحسابات والضرائب",
+      "title_en": "Company, chart of accounts and taxes",
+      "type": "feature",
+      "priority": "high",
+      "points": 5
+     },
+     {
+      "title_ar": "الأصناف والمخازن والوحدات",
+      "title_en": "Items, warehouses and units",
+      "type": "feature",
+      "priority": "medium",
+      "points": 5
+     },
+     {
+      "title_ar": "المستخدمون والأدوار",
+      "title_en": "Users and roles",
+      "type": "feature",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "نماذج الطباعة",
+      "title_en": "Print formats",
+      "type": "design",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "التخصيص",
+    "title_en": "Customization",
+    "tasks": [
+     {
+      "title_ar": "الحقول والنماذج الخاصة بالعميل",
+      "title_en": "Client-specific fields and forms",
+      "type": "feature",
+      "priority": "high",
+      "points": 8
+     },
+     {
+      "title_ar": "سير العمل والموافقات",
+      "title_en": "Workflows and approvals",
+      "type": "feature",
+      "priority": "medium",
+      "points": 5
+     },
+     {
+      "title_ar": "التقارير المطلوبة",
+      "title_en": "Required reports",
+      "type": "feature",
+      "priority": "medium",
+      "points": 8
+     }
+    ]
+   },
+   {
+    "title_ar": "البيانات والتدريب",
+    "title_en": "Data and training",
+    "tasks": [
+     {
+      "title_ar": "ترحيل البيانات والأرصدة الافتتاحية",
+      "title_en": "Migrate data and opening balances",
+      "type": "feature",
+      "priority": "high",
+      "points": 8
+     },
+     {
+      "title_ar": "تجربة موازية مع النظام القديم",
+      "title_en": "Parallel run with the old system",
+      "type": "test",
+      "priority": "high",
+      "points": 8
+     },
+     {
+      "title_ar": "تدريب المستخدمين",
+      "title_en": "Train the users",
+      "type": "docs",
+      "priority": "medium",
+      "points": 5
+     }
+    ]
+   },
+   {
+    "title_ar": "الإطلاق والتسليم",
+    "title_en": "Launch and handover",
+    "tasks": [
+     {
+      "title_ar": "إعداد بيئة الإنتاج والنطاق والشهادة",
+      "title_en": "Set up production, domain and certificate",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "النسخ الاحتياطي والمراقبة",
+      "title_en": "Backups and monitoring",
+      "type": "infra",
+      "priority": "high",
+      "points": 3
+     },
+     {
+      "title_ar": "الإطلاق وفحص ما بعد النشر",
+      "title_en": "Launch and post-deploy check",
+      "type": "infra",
+      "priority": "urgent",
+      "points": 2
+     },
+     {
+      "title_ar": "دليل المستخدم وتسليم الحسابات",
+      "title_en": "User guide and account handover",
+      "type": "docs",
+      "priority": "medium",
+      "points": 3
+     },
+     {
+      "title_ar": "جلسة تدريب واعتماد العميل",
+      "title_en": "Training session and client sign-off",
+      "type": "planning",
+      "priority": "high",
+      "points": 2
+     }
+    ]
+   }
+  ]
+ }
+]

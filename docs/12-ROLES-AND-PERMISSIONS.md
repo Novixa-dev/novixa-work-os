@@ -30,7 +30,10 @@ Novixa WorkOS enforces a role-based access control (RBAC) model tailored to Novi
 | **Products Catalog & Roadmap (Edit)** | Full | Full | Full | View | None |
 | **CRM Clients & Contacts (Create / Edit)** | Full | Full | Full | Assigned Only | None |
 | **CRM Opportunity Pipeline (Edit Values)** | Full | Full | Full | Assigned Only | None |
-| **Knowledge Base SOPs (Create / Edit)** | Full | Full | Full | Create / Edit | Read Only |
+| **Knowledge Base SOPs (Create)** | Full | Full | Full | Full | Read Only |
+| **Knowledge Base SOPs (Edit / Delete)** | Full | Full | Own documents | Own documents | None |
+| **Finance (All Projects)** | Full | Full | None | None | None |
+| **Work Rules and Task Templates (Edit)** | Full | Full | None | None | None |
 | **Private File Attachments (Download)** | Full | Full | Permitted Projects | Permitted Tasks | Assigned Only |
 
 ---

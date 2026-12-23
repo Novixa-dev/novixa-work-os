@@ -2,6 +2,7 @@
 
 namespace App\Modules\Work\Requests;
 
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -29,11 +30,12 @@ class TaskUpdateRequest extends FormRequest
             'parent_id' => ['nullable', 'exists:tasks,id'],
             'status' => ['nullable', Rule::in(['backlog', 'todo', 'in_progress', 'in_review', 'done', 'cancelled'])],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high', 'urgent'])],
+            'type' => ['nullable', Rule::in(Task::TYPES)],
+            'points' => ['nullable', 'integer', Rule::in(Task::POINTS)],
             'assignee_id' => ['nullable', 'exists:users,id'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
             'estimated_hours' => ['nullable', 'numeric', 'min:0'],
-            'actual_hours' => ['nullable', 'numeric', 'min:0'],
             'kanban_order' => ['nullable', 'integer'],
             'is_my_day' => ['nullable', 'boolean'],
             'label_ids' => ['nullable', 'array'],

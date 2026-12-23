@@ -11,3 +11,12 @@ export function formatDate(value: string | null | undefined, locale: 'ar' | 'en'
     ...(value.length === 10 ? { timeZone: 'UTC' } : {}),
   }).format(date)
 }
+
+/** "23 Dec, 14:05" in the viewer's timezone. */
+export function formatDateTime(value: string | null | undefined, locale: 'ar' | 'en'): string {
+  const date = new Date(value ?? '')
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-ca-gregory-nu-latn' : 'en-GB', {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  }).format(date)
+}

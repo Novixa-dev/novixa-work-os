@@ -44,6 +44,18 @@
 * **Decision:** Encrypt them with Laravel's encrypter, and return one only through a logged reveal request that guests cannot use.
 * **Consequences:** Restoring a backup needs the matching `APP_KEY`.
 
+### ADR-008: Estimate Tasks with Local Rules, Not a Paid AI Service
+* **Status:** Accepted
+* **Context:** The owner wants points and hours assigned automatically and free of charge.
+* **Decision:** Estimate from the words in a task and from similar finished tasks, inside the API. Points are 1, 2, 3, 5, 8 or 13, and hours follow a configurable rate. A person's own value is never overwritten.
+* **Consequences:** No cost and no task text leaves the server. Estimates are a starting point that improves as tasks are finished.
+
+### ADR-009: Project Finance without a Ledger
+* **Status:** Accepted. Narrows ADR-005.
+* **Context:** The owner needs to see client payments, who has been paid and each developer's share.
+* **Decision:** Record payments, expenses and payouts per project. The team's share is split by completed points, and the company share defaults to one equal part, `100 / (members + 1)`. Amounts are integer minor units with a currency.
+* **Consequences:** This is not accounting. It has no ledger, tax or invoices, and currencies are never added together.
+
 ---
 
 ## 2. Open Questions & Assumptions Log

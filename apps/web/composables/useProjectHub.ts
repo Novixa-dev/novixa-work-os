@@ -1,5 +1,6 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { PersonRef, Project, ProjectTask } from '~/types/project'
+import { applyDrop, type TaskPlacement } from '~/utils/task-board'
 
 const PAGE_SIZE = 100
 
@@ -62,26 +63,35 @@ function createProjectHub(projectId: string) {
       return false
     }
     // The change is saved: a failed refresh must not be reported as a failed change.
-    await Promise.allSettled([loadProject(), loadTasks()])
+    await refresh()
     return true
+  }
+
+  const refresh = () => Promise.allSettled([loadProject(), loadTasks()])
+
+  /** Moves a card at once and puts it back when the API refuses. */
+  async function moveTask(task: ProjectTask, placement: TaskPlacement, orderedIds: number[]) {
+    const before = tasks.value
+    tasks.value = applyDrop(before, task.id, placement, orderedIds)
+    try {
+      await api.patch(`/tasks/${task.id}/move`, { ...placement, ordered_ids: orderedIds })
+      await refresh()
+    } catch {
+      tasks.value = before
+    }
   }
 
   const canUpdate = computed(() => project.value?.can?.update ?? false)
   const canContribute = computed(() => project.value?.can?.contribute ?? false)
 
-  // Mirrors TaskPolicy::update; the API stays the authority.
-  function canEditTask(task: ProjectTask): boolean {
-    const me = auth.user.value
-    if (!me || auth.isGuest.value) return false
-    return auth.isManager.value || task.assignee_id === me.id || task.reporter_id === me.id
-  }
+  const canEditTask = useTaskAccess()
 
   /** Cards, links and reports: their author or any manager. */
   function canManageEntry(entry: { user_id: number }): boolean {
     return !auth.isGuest.value && (auth.isManager.value || entry.user_id === auth.user.value?.id)
   }
 
-  return { projectId, api, project, tasks, users, loading, failed, load, run, canUpdate, canContribute, canEditTask, canManageEntry }
+  return { projectId, api, project, tasks, users, loading, failed, load, run, refresh, moveTask, canUpdate, canContribute, canEditTask, canManageEntry }
 }
 
 export type ProjectHub = ReturnType<typeof createProjectHub>

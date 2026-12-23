@@ -20,6 +20,11 @@ This document maintains a living, timestamped record of implementation progress,
 
 ## Chronological Progress Entries
 
+### 2026-12-23: Effort, Finance, Templates and Portfolio
+- Added automatic estimates, drag and drop, the task drawer, templates, team effort, project finance and the portfolio board (ADR-008, ADR-009).
+- Rebuilt My Work and the knowledge base, and added work rules and templates to Settings.
+- **Known limitations:** no invoices or currency conversion; estimates rely on wording until enough tasks are finished.
+
 ### 2026-12-23: Project Planning Hub and Access Hardening
 - Added sprints, a project overview, plan import and full editing to the projects section (ADR-006, ADR-007).
 - Encrypted project card passwords and tightened guest, owner and default-password rules.
