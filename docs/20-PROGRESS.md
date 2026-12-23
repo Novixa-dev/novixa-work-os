@@ -20,6 +20,11 @@ This document maintains a living, timestamped record of implementation progress,
 
 ## Chronological Progress Entries
 
+### 2026-12-23: Project Planning Hub and Access Hardening
+- Added sprints, a project overview, plan import and full editing to the projects section (ADR-006, ADR-007).
+- Encrypted project card passwords and tightened guest, owner and default-password rules.
+- **Known limitations:** sprints have no burndown chart; subtasks and dependencies have no screen in the project hub.
+
 ### 2026-11-20: Project Workspace Hub, Task Claiming & Credentials Vault
 - **Project Details Workspace (`/projects/[id]`):** Created a mobile-first project hub with 5 interactive workstations:
   1. **Tasks & ToDos:** Project-filtered list and Kanban views with atomic task claiming, taken-by indicators, and subtask tracking.

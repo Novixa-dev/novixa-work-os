@@ -22,6 +22,9 @@ Novixa WorkOS enforces a role-based access control (RBAC) model tailored to Novi
 | **User Provisioning & Roles** | Full | Full (non-owner) | Invite Only | None | None |
 | **Audit Log Inspection** | Full | Full | None | None | None |
 | **Projects (Create / Edit / Archive)** | Full | Full | Full | Assigned/Self | None |
+| **Project Plan (Sprints / Milestones)** | Full | Full | Projects they lead or belong to | None | None |
+| **Project Plan Import** | Full | Full | None | None | None |
+| **Project Card Passwords (Reveal, logged)** | Full | Full | Full | Full | None |
 | **Tasks (Create / Edit / Assign)** | Full | Full | Full | Full | Assigned Only |
 | **Tasks (Delete / Permanent Archive)** | Full | Full | Assigned Projects | Creator Only | None |
 | **Products Catalog & Roadmap (Edit)** | Full | Full | Full | View | None |

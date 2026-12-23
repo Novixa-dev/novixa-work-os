@@ -634,5 +634,7 @@ class DatabaseSeeder extends Seeder
 
         // 12. Huruf Platform Execution Plan & Tasks
         $this->call(HurufSeeder::class);
+
+        Project::all()->each->recalculateProgress();
     }
 }

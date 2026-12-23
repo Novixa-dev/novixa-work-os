@@ -140,14 +140,19 @@ class ProjectPlanningTest extends TestCase
         $this->assertNotContains($id, collect($this->getJson($this->base)->assertOk()->json('project.notes'))->pluck('id'));
     }
 
-    public function test_migration_encrypts_existing_plain_passwords_once(): void
+    public function test_migration_encrypts_plain_passwords_and_recalculates_progress(): void
     {
         $id = DB::table('project_notes')->insertGetId(['project_id' => $this->project->id, 'title' => 'قديم', 'password' => 'legacy-plain']);
         $migration = require database_path('migrations/2026_12_23_000001_create_project_sprints_and_encrypt_vault.php');
 
         $migration->down();
         $this->assertSame('legacy-plain', DB::table('project_notes')->find($id)->password);
+        $this->project->tasks()->delete();
+        $this->task(['status' => 'done']);
+        $this->task();
+        DB::table('projects')->where('id', $this->project->id)->update(['progress_percentage' => 77]);
         $migration->up();
+        $this->assertSame(50, $this->project->refresh()->progress_percentage);
         $this->assertNotSame('legacy-plain', DB::table('project_notes')->find($id)->password);
         $this->assertSame('legacy-plain', ProjectNote::findOrFail($id)->password);
     }
@@ -189,6 +194,11 @@ class ProjectPlanningTest extends TestCase
         $this->task(['status' => 'cancelled']);
 
         $this->assertSame(100, $this->project->recalculateProgress());
+
+        $this->actingAs($this->owner);
+        $listed = collect($this->getJson('/api/v1/projects')->assertOk()->json('data'))->firstWhere('id', $this->project->id);
+        $this->assertSame([1, 1, 100], [$listed['tasks_count'], $listed['completed_tasks_count'], $listed['progress_percentage']]);
+        $this->assertIsArray($listed['milestones']);
     }
 
     public function test_plan_import_is_additive_and_keeps_team_edits(): void

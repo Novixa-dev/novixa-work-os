@@ -32,6 +32,18 @@
 * **Decision:** Exclude accounting, invoicing, payroll, and public portals from MVP. WorkOS focuses purely on internal work, delivery, and relationship tracking.
 * **Consequences:** Preserves focus and ensures high reliability for core operational workflows.
 
+### ADR-006: Project Plans Are Imported, Not Seeded
+* **Status:** Accepted
+* **Context:** This repository is public, while project plans such as NovixaERP's are private. Earlier plans were written into seeders.
+* **Decision:** Add a generic, admin-only JSON import. Plans live in each project's own repository. Import only adds missing items, so it never overwrites the team's edits.
+* **Consequences:** No private plan data in this repository. Later changes to an imported item are made in WorkOS.
+
+### ADR-007: Encrypt Project Card Passwords with the Application Key
+* **Status:** Accepted
+* **Context:** Card passwords were stored as plain text and sent with every project response.
+* **Decision:** Encrypt them with Laravel's encrypter, and return one only through a logged reveal request that guests cannot use.
+* **Consequences:** Restoring a backup needs the matching `APP_KEY`.
+
 ---
 
 ## 2. Open Questions & Assumptions Log

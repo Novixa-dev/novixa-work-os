@@ -42,6 +42,17 @@ return new class extends Migration
                     ->update(['password' => Crypt::encryptString($note->password)]);
             }
         });
+
+        // Some projects carry a hand-typed percentage; progress always follows the tasks.
+        DB::table('projects')->orderBy('id')->each(function (object $project) {
+            $tasks = fn () => DB::table('tasks')->where('project_id', $project->id)->whereNull('parent_id');
+            $total = $tasks()->where('status', '!=', 'cancelled')->count();
+            if ($total > 0) {
+                $done = $tasks()->where('status', 'done')->count();
+                DB::table('projects')->where('id', $project->id)
+                    ->update(['progress_percentage' => (int) round($done / $total * 100)]);
+            }
+        });
     }
 
     public function down(): void

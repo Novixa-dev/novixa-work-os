@@ -95,11 +95,11 @@ function relative(value: string | null): string {
       </UiCard>
 
       <UiCard :title="t('projects.overview.by_status')">
-        <ul v-if="summary.total" class="space-y-3">
+        <ul v-if="tasks.length" class="space-y-3">
           <li v-for="status in TASK_STATUSES" :key="status" class="grid grid-cols-[7rem_1fr_2rem] items-center gap-3 text-xs">
             <span class="text-slate-600 dark:text-slate-300">{{ t(`status.${status}`) }}</span>
             <span class="h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.05] overflow-hidden" aria-hidden="true">
-              <span class="block h-full rounded-full" :class="statusBar[status]" :style="{ width: `${(summary.byStatus[status] / summary.total) * 100}%` }" />
+              <span class="block h-full rounded-full" :class="statusBar[status]" :style="{ width: `${(summary.byStatus[status] / tasks.length) * 100}%` }" />
             </span>
             <span class="text-end font-semibold tabular-nums text-slate-900 dark:text-white">{{ summary.byStatus[status] }}</span>
           </li>

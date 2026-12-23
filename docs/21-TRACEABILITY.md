@@ -17,6 +17,10 @@ This matrix maps every requirement from the PRD to its technical implementation 
 | **REQ-WORK-06** | Task dependencies (blocking) | `Work` | `POST /api/v1/tasks/{id}/deps` | `components/modules/TaskDeps.vue` | `TaskGraphTest::test_dependency_cycle` |
 | **REQ-WORK-07** | My Work (My Day, Overdue) | `Work` | `GET /api/v1/my-work` | `pages/my-work/index.vue` | `MyWorkTest::test_filtered_tasks` |
 | **REQ-WORK-08** | Task comments & mentions | `Work` | `POST /api/v1/tasks/{id}/comments`| `components/modules/CommentSection.vue`| `CommentTest::test_post_comment` |
+| **REQ-WORK-09** | Sprints and carry-over | `Projects` | `/api/v1/projects/{id}/sprints` | `components/project/ProjectSprints.vue` | `ProjectPlanningTest`, `e2e/journeys.mjs` |
+| **REQ-WORK-10** | Project plan import | `Projects` | `POST /api/v1/projects/import` | `components/project/ProjectImport.vue` | `ProjectPlanningTest::test_plan_import_*`, `e2e/journeys.mjs` |
+| **REQ-WORK-11** | Encrypted project cards | `Projects` | `POST /api/v1/projects/{id}/notes/{note}/reveal` | `components/project/ProjectNoteCard.vue` | `ProjectPlanningTest::test_vault_*`, `e2e/journeys.mjs` |
+| **REQ-WORK-12** | Project overview and health | `Projects` | `GET /api/v1/projects/{id}` | `components/project/ProjectOverview.vue` | `tests/project.test.ts` |
 | **REQ-PROD-01** | Product catalog directory | `Products` | `GET/POST /api/v1/products` | `pages/products/index.vue` | `ProductTest::test_product_listing` |
 | **REQ-PROD-02** | Product-Project linkage | `Products` | `GET /api/v1/products/{id}/work` | `pages/products/[id].vue` | `ProductTest::test_linked_projects` |
 | **REQ-CRM-01** | Client & contact directory | `CRM` | `GET/POST /api/v1/clients` | `pages/crm/clients/index.vue` | `ClientTest::test_client_crud` |

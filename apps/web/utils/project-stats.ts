@@ -18,6 +18,7 @@ export function isOpenTask(task: Pick<ProjectTask, 'status'>): boolean {
 }
 
 export interface TaskSummary {
+  /** Planned work: every task except cancelled ones. */
   total: number
   done: number
   open: number
@@ -37,7 +38,7 @@ export function summarizeTasks(tasks: ProjectTask[]): TaskSummary {
   const counted = tasks.length - byStatus.cancelled
 
   return {
-    total: tasks.length,
+    total: counted,
     done: byStatus.done,
     open: open.length,
     overdue: open.filter((t) => t.is_overdue).length,

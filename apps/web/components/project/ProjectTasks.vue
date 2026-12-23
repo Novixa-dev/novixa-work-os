@@ -97,7 +97,12 @@ function openForm(task: ProjectTask | null) {
       <UiButton v-if="canContribute && !tasks.length" @click="openForm(null)"><Plus class="w-4 h-4" aria-hidden="true" />{{ t('tasks.create_task') }}</UiButton>
     </ProjectEmpty>
 
-    <div v-else-if="view === 'list'" class="surface overflow-x-auto">
+    <template v-else-if="view === 'list'">
+      <!-- A table hides its last columns on a phone, so small screens get cards. -->
+      <ul class="md:hidden space-y-2.5">
+        <li v-for="task in visible" :key="task.id"><ProjectTaskCard :task="task" @edit="openForm" /></li>
+      </ul>
+      <div class="hidden md:block surface overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="bg-slate-50/80 dark:bg-white/[0.02] text-xs font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-white/[0.06]">
           <tr>
@@ -123,7 +128,8 @@ function openForm(task: ProjectTask | null) {
           </tr>
         </tbody>
       </table>
-    </div>
+      </div>
+    </template>
 
     <div v-else class="flex gap-4 overflow-x-auto pb-3" tabindex="0" role="group" :aria-label="t('tasks.kanban_view')">
       <section v-for="status in TASK_STATUSES" :key="status" class="w-72 shrink-0 rounded-2xl bg-slate-50 dark:bg-white/[0.02] ring-1 ring-inset ring-slate-200/80 dark:ring-white/[0.05] p-3">
@@ -132,18 +138,7 @@ function openForm(task: ProjectTask | null) {
           <span class="tabular-nums text-slate-500 dark:text-slate-400">{{ visible.filter((x) => x.status === status).length }}</span>
         </h3>
         <ul class="space-y-2.5">
-          <li v-for="task in visible.filter((x) => x.status === status)" :key="task.id" class="surface p-3 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <bdi class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ task.code }}</bdi>
-              <UiBadge :priority="task.priority">{{ t(`priority.${task.priority}`) }}</UiBadge>
-            </div>
-            <NuxtLink :to="{ path: '/tasks', query: { code: task.code } }" class="block text-sm font-medium leading-snug text-slate-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400">{{ field(task, 'title') }}</NuxtLink>
-            <p class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span class="truncate">{{ task.assignee?.name || t('projects.no_assignee') }}</span>
-              <span v-if="task.due_date" class="shrink-0" :class="task.is_overdue ? 'text-rose-600 dark:text-rose-400 font-medium' : ''">{{ date(task.due_date) }}</span>
-            </p>
-            <ProjectTaskActions :task="task" @edit="openForm" />
-          </li>
+          <li v-for="task in visible.filter((x) => x.status === status)" :key="task.id"><ProjectTaskCard :task="task" @edit="openForm" /></li>
         </ul>
       </section>
     </div>

@@ -31,7 +31,7 @@ describe('summarizeTasks()', () => {
       task({ is_overdue: true, estimated_hours: 1.5 }),
       task({ status: 'cancelled' }),
     ])
-    expect(summary).toMatchObject({ total: 4, done: 1, open: 2, overdue: 1, unassigned: 1, percent: 33, remainingHours: 4.5 })
+    expect(summary).toMatchObject({ total: 3, done: 1, open: 2, overdue: 1, unassigned: 1, percent: 33, remainingHours: 4.5 })
     expect(summary.byStatus.cancelled).toBe(1)
   })
 

@@ -47,22 +47,17 @@
   `https://novixa-work-os.novixa.dev/app/auth/login/` (منفذ HTTPS القياسي 443 عبر شبكة Cloudflare وNginx).
   > **تنبيه:** لا تضع منفذ `:8080` في الرابط؛ المنفذ 8080 هو منفذ داخلي لحاوية Docker بدون شهادة SSL عامة، واستخدامه يسبب خطأ متصفح `ERR_SSL_PROTOCOL_ERROR`.
 
-- **حسابات الفريق المعتمدة افتراضياً:**
-  - `ak01redwan@novixa.dev` (مالك المنظومة / System Owner) — كلمة المرور: `password123`
-  - `ahmed@novixa.dev` (الرئيس التنفيذي / CEO & Founder) — كلمة المرور: `password123`
-  - `sara@novixa.dev` (مديرة العمليات / Admin) — كلمة المرور: `password123`
-  - `tariq@novixa.dev` (قائد تقني / Manager) — كلمة المرور: `password123`
-  - `omar@novixa.dev` (مهندس برمجيات / Member) — كلمة المرور: `password123`
-  - `fatima@novixa.dev` (مصممة واجهات / Member) — كلمة المرور: `password123`
+- **لا تُكتب كلمات المرور في هذا المستودع:** هو مستودع عام. يضبط المالك كلمة مرور كل عضو من صفحة **الفريق** أو بالأوامر أدناه.
+
+- **كلمات مرور التطوير لا تعمل في الإنتاج:** يشغّل كل نشر `workos:retire-default-passwords`، فيستبدل أي كلمة مرور تطوير منشورة بأخرى عشوائية وينهي جلسات أصحابها. لا يغيّر شيئاً إن لم يبق مالك نشط بكلمة مرور آمنة، ويظهر تحذير في سجل النشر.
 
 - **أوامر Artisan لإدارة الحسابات على الخادم:**
   ```bash
-  # مزامنة وتأكيد وجود جميع حسابات فريق نوڤيكسا وملء مساحة العمل بالبيانات الأساسية إذا كانت فارغة
+  # إنشاء الحسابات الناقصة، مع البيانات الأساسية إن كانت مساحة العمل فارغة (لا يغيّر كلمة مرور حساب موجود)
   docker compose exec api php artisan workos:ensure-team --seed-if-empty
 
-  # تعيين أو تغيير كلمة مرور أي حساب مباشرة
-  docker compose exec api php artisan workos:user-set ak01redwan@novixa.dev "MyNewPassword#2026" --role=owner
-  docker compose exec api php artisan workos:user-set ahmed@novixa.dev "MyNewPassword#2026" --role=owner
+  # تعيين كلمة مرور لحساب
+  docker compose exec api php artisan workos:user-set <email> "<new-password>" --role=owner
   ```
 
 ## التشغيل والصيانة
@@ -76,6 +71,7 @@ docker compose logs -f api web
 bash restore.sh backups/<file>.sql.gz   # استعادة (للتدريب أولاً على نسخة معزولة)
 ```
 
+- **احفظ `APP_KEY` مع النسخ الاحتياطية:** كلمات مرور بطاقات المشاريع مشفّرة به، ولا تُقرأ نسخة مستعادة من دونه.
 - **التراجع اليدوي:** عدّل `TAG=` في `.env` إلى وسم سابق ثم `docker compose up -d`.
 - **DNS:** سجل `A` مُوكَّل (Proxied) يشير إلى IP الخادم، وSSL في Cloudflare بوضع Full.
 - **نسخ احتياطي خارجي (موصى به):** انسخ `/opt/novixa-work-os/backups` دورياً خارج الخادم (مثلاً Cloudflare R2).

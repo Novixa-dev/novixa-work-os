@@ -29,8 +29,8 @@ class ProjectController extends Controller
             ->visibleTo($request->user())
             ->with(['lead', 'product', 'client', 'milestones'])
             ->withCount([
-                'tasks as tasks_count' => fn ($q) => $q->where('status', '!=', 'cancelled'),
-                'tasks as completed_tasks_count' => fn ($q) => $q->where('status', 'done'),
+                'tasks as tasks_count' => fn ($q) => $q->whereNull('parent_id')->where('status', '!=', 'cancelled'),
+                'tasks as completed_tasks_count' => fn ($q) => $q->whereNull('parent_id')->where('status', 'done'),
             ]);
 
         if ($request->filled('status')) {
