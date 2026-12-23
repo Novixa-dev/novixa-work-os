@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "project": {
+    "code": "DEMO-PLAN",
+    "name_ar": "مشروع تجريبي",
+    "name_en": "Demo project",
+    "description_ar": "مثال على ملف خطة قابل للاستيراد.",
+    "description_en": "An example of an importable plan file.",
+    "type": "internal_product",
+    "status": "planning",
+    "priority": "high",
+    "start_date": "2027-01-03",
+    "due_date": "2027-03-31"
+  },
+  "milestones": [
+    { "key": "beta", "title_ar": "النسخة التجريبية", "title_en": "Beta", "due_date": "2027-02-15" }
+  ],
+  "sprints": [
+    { "number": 1, "name_ar": "سبرنت 1: الأساس", "name_en": "Sprint 1: Foundation", "goal_ar": "بيئة عمل جاهزة", "goal_en": "A working environment", "start_date": "2027-01-03", "end_date": "2027-01-16" },
+    { "number": 2, "name_ar": "سبرنت 2: النسخة التجريبية", "name_en": "Sprint 2: Beta", "start_date": "2027-01-17", "end_date": "2027-01-30" }
+  ],
+  "tasks": [
+    { "code": "DEMO-001", "title_ar": "تجهيز بيئة التطوير", "title_en": "Set up the development environment", "status": "todo", "priority": "high", "sprint": 1, "milestone": "beta", "estimated_hours": 6 },
+    { "code": "DEMO-002", "title_ar": "كتابة اختبارات القبول", "title_en": "Write acceptance tests", "priority": "medium", "sprint": 2, "milestone": "beta" }
+  ],
+  "links": [
+    { "title": "المستودع", "url": "https://github.com/example/demo", "category": "repo" }
+  ],
+  "notes": [
+    { "title": "قواعد العمل", "type": "plan", "content": "كل تغيير يمر بطلب دمج ومراجعة.", "is_pinned": true }
+  ]
+}

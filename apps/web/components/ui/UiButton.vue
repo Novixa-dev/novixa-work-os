@@ -21,7 +21,7 @@
     </svg>
 
     <slot name="prefix" />
-    <span :class="{ 'opacity-90': loading }"><slot /></span>
+    <span :class="['inline-flex items-center justify-center [gap:inherit]', { 'opacity-90': loading }]"><slot /></span>
     <slot name="suffix" />
   </button>
 </template>

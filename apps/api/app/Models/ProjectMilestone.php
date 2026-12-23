@@ -39,6 +39,10 @@ use Illuminate\Support\Carbon;
  */
 class ProjectMilestone extends Model
 {
+    public const STATUSES = ['pending', 'in_progress', 'completed'];
+
+    protected $attributes = ['status' => 'pending'];
+
     protected $fillable = [
         'project_id',
         'title_ar',

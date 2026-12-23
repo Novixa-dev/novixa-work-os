@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $product_id
  * @property int|null $client_id
  * @property int|null $milestone_id
+ * @property int|null $sprint_id
  * @property int|null $parent_id
  * @property string $status
  * @property string $priority
@@ -49,6 +51,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, TaskLabel> $labels
  * @property-read int|null $labels_count
  * @property-read ProjectMilestone|null $milestone
+ * @property-read ProjectSprint|null $sprint
  * @property-read Task|null $parent
  * @property-read Product|null $product
  * @property-read Project|null $project
@@ -101,6 +104,7 @@ class Task extends Model
         'product_id',
         'client_id',
         'milestone_id',
+        'sprint_id',
         'parent_id',
         'status',
         'priority',
@@ -154,6 +158,12 @@ class Task extends Model
     public function milestone(): BelongsTo
     {
         return $this->belongsTo(ProjectMilestone::class, 'milestone_id');
+    }
+
+    /** @return BelongsTo<ProjectSprint, $this> */
+    public function sprint(): BelongsTo
+    {
+        return $this->belongsTo(ProjectSprint::class, 'sprint_id');
     }
 
     /** @return BelongsTo<Task, $this> */
@@ -217,6 +227,20 @@ class Task extends Model
     {
         return $this->belongsToMany(Task::class, 'task_dependencies', 'depends_on_task_id', 'task_id')
             ->withPivot('type', 'created_at');
+    }
+
+    /**
+     * Rows this user may see. Guests are limited to tasks assigned to them or in projects they belong to,
+     * mirroring TaskPolicy::view.
+     *
+     * @param  Builder<Task>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        if ($user->isGuest()) {
+            $query->where(fn (Builder $q) => $q->where('assignee_id', $user->id)
+                ->orWhereHas('project.members', fn (Builder $m) => $m->where('users.id', $user->id)));
+        }
     }
 
     public function isBlocked(): bool

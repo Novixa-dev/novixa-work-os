@@ -113,8 +113,9 @@ if [ "$FIRST_RUN" = 1 ] || [ ! -f .owner-created ]; then
   touch .owner-created
 fi
 
-# ---- ensure core team accounts and baseline workspace if empty ---------------
-docker compose exec -T api php artisan workos:ensure-team --seed-if-empty || true
+# ---- account safety: no account may keep a published development password ----
+docker compose exec -T api php artisan workos:retire-default-passwords \
+  || echo "::warning::workos:retire-default-passwords did not complete, see the message above"
 
 # ---- nginx site block (mailcow) + nightly backups ---------------------------
 sudo /usr/local/sbin/workos-sync-site

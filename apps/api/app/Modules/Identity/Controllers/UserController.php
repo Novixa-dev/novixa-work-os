@@ -17,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
 {
@@ -129,6 +130,13 @@ class UserController extends Controller
             unset($validated['role']);
         }
 
+        // Only an owner can appoint another owner
+        if (($validated['role'] ?? null) === 'owner' && ! $user->isOwner() && ! $request->user()->isOwner()) {
+            return response()->json([
+                'message' => 'تعيين مالك جديد متاح للمالك فقط / Only an owner can appoint an owner.',
+            ], 403);
+        }
+
         // Owner protection
         if ($user->isOwner() && isset($validated['role']) && $validated['role'] !== 'owner') {
             return response()->json([
@@ -137,6 +145,12 @@ class UserController extends Controller
         }
 
         $user->update($validated);
+
+        // A changed password must end the sessions opened with the old one (the current one stays).
+        if (isset($validated['password'])) {
+            $currentToken = PersonalAccessToken::findToken((string) $request->bearerToken());
+            $user->tokens()->whereKeyNot($currentToken?->getKey() ?? 0)->delete();
+        }
 
         AuditLog::log('user.updated', $user, [
             'updated_fields' => array_keys($validated),
@@ -160,6 +174,10 @@ class UserController extends Controller
 
         $user->is_active = ! $user->is_active;
         $user->save();
+
+        if (! $user->is_active) {
+            $user->tokens()->delete();
+        }
 
         AuditLog::log('user.toggle_active', $user, [
             'is_active' => $user->is_active,

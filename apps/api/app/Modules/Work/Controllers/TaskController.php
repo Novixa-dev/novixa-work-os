@@ -12,17 +12,21 @@ use App\Modules\Work\Resources\TaskDetailResource;
 use App\Modules\Work\Resources\TaskResource;
 use App\Support\Like;
 use App\Support\Pagination;
+use App\Support\PriorityOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class TaskController extends Controller
 {
+    private const SORTABLE = ['created_at', 'updated_at', 'due_date', 'start_date', 'priority', 'status', 'code', 'title_ar', 'kanban_order'];
+
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Task::class);
 
         $query = Task::query()
+            ->visibleTo($request->user())
             ->with(['project', 'product', 'client', 'assignee', 'reporter', 'labels'])
             ->withCount(['subtasks', 'comments', 'attachments']);
 
@@ -43,6 +47,10 @@ class TaskController extends Controller
 
         if ($request->filled('client_id')) {
             $query->where('client_id', $request->input('client_id'));
+        }
+
+        if ($request->filled('sprint_id')) {
+            $query->where('sprint_id', $request->input('sprint_id'));
         }
 
         if ($request->filled('status')) {
@@ -67,7 +75,7 @@ class TaskController extends Controller
 
         if ($request->boolean('overdue')) {
             $query->where('due_date', '<', now()->startOfDay())
-                ->where('status', '!=', 'done');
+                ->whereNotIn('status', ['done', 'cancelled']);
         }
 
         if ($request->filled('search')) {
@@ -79,8 +87,9 @@ class TaskController extends Controller
             });
         }
 
-        $sortField = $request->input('sort_by', 'created_at');
-        $sortOrder = $request->input('sort_order', 'desc');
+        // Column names cannot be bound as parameters, so only known ones are accepted.
+        $sortField = in_array($request->input('sort_by'), self::SORTABLE, true) ? $request->input('sort_by') : 'created_at';
+        $sortOrder = $request->input('sort_order') === 'asc' ? 'asc' : 'desc';
 
         if ($request->boolean('kanban')) {
             $tasks = $query->orderBy('kanban_order', 'asc')->get();
@@ -90,7 +99,11 @@ class TaskController extends Controller
             ]);
         }
 
-        $tasks = $query->orderBy($sortField, $sortOrder)->paginate(Pagination::perPage($request, 25));
+        $sortField === 'priority'
+            ? $query->orderByRaw(PriorityOrder::SQL.($sortOrder === 'asc' ? ' DESC' : ' ASC'))
+            : $query->orderBy($sortField, $sortOrder);
+
+        $tasks = $query->paginate(Pagination::perPage($request, 25));
 
         return response()->json([
             'data' => TaskResource::collection($tasks->items()),
@@ -111,7 +124,7 @@ class TaskController extends Controller
             ->where('assignee_id', $userId)
             ->where('is_my_day', true)
             ->where('status', '!=', 'done')
-            ->orderBy('priority', 'desc')
+            ->orderByRaw(PriorityOrder::SQL)
             ->get();
 
         $myTasks = Task::with(['project', 'labels', 'assignee'])
@@ -229,6 +242,12 @@ class TaskController extends Controller
         DB::transaction(function () use ($task, $validated, $labelIds, $request) {
             $prevAssigneeId = $task->assignee_id;
             $prevStatus = $task->status;
+            $prevProject = $task->project;
+
+            // A sprint or milestone of the old project makes no sense in the new one.
+            if (array_key_exists('project_id', $validated) && (int) $validated['project_id'] !== (int) $task->project_id) {
+                $validated += ['sprint_id' => null, 'milestone_id' => null];
+            }
 
             if (isset($validated['status']) && $validated['status'] === 'done' && $prevStatus !== 'done') {
                 $validated['completed_at'] = now();
@@ -255,6 +274,10 @@ class TaskController extends Controller
                 ]);
             }
 
+            if ($prevProject && $prevProject->id !== $task->project_id) {
+                $prevProject->recalculateProgress();
+            }
+            $task->unsetRelation('project');
             if ($task->project_id) {
                 $task->project->recalculateProgress();
             }

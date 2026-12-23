@@ -2,6 +2,29 @@
 
 يتبع [Keep a Changelog](https://keepachangelog.com/) و[Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+- Project card passwords are encrypted, left out of project responses, and shown only on request; every view is logged.
+- Accounts in production can no longer keep a development password.
+- Guests see only the projects and tasks they are allowed to see, and can no longer create tasks.
+- Admins can no longer change or deactivate an owner account.
+
+### Added
+- **Sprints**: dates, goal, one active sprint per project; closing a sprint moves unfinished tasks to the next one.
+- **Project overview**: open, overdue and unassigned tasks, current sprint, next milestone, workload and items needing follow-up.
+- **Plan import** (`POST /projects/import`): a project with milestones, sprints, tasks, links and notes from one JSON file. See `docs/PROJECT-PLAN-IMPORT.md`.
+- Editing for projects, tasks, milestones, links, cards and reports, which could only be added or deleted before.
+
+### Changed
+- The project page was split into small components, with tabs kept in the URL and task cards on phones.
+- Project progress always follows the tasks. The migration recalculates hand-typed percentages, and cancelled tasks no longer count.
+
+### Fixed
+- The project type filter used values the API does not have.
+- Projects and tasks are sorted by real priority instead of alphabetically.
+- Icons sat above the label in buttons.
+
 ## [1.5.0] — 2026-11-20
 
 ### Added

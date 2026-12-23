@@ -9,9 +9,12 @@ use App\Modules\Knowledge\Controllers\KnowledgeController;
 use App\Modules\Notify\Controllers\NotificationController;
 use App\Modules\Products\Controllers\ProductController;
 use App\Modules\Projects\Controllers\ProjectController;
+use App\Modules\Projects\Controllers\ProjectImportController;
 use App\Modules\Projects\Controllers\ProjectLinkController;
+use App\Modules\Projects\Controllers\ProjectMilestoneController;
 use App\Modules\Projects\Controllers\ProjectNoteController;
 use App\Modules\Projects\Controllers\ProjectReportController;
+use App\Modules\Projects\Controllers\ProjectSprintController;
 use App\Modules\Shared\Controllers\DashboardController;
 use App\Modules\Shared\Controllers\SearchController;
 use App\Modules\Shared\Controllers\SettingsController;
@@ -41,15 +44,26 @@ Route::prefix('v1')->group(function () {
         Route::post('users/{user}/invite', [UserController::class, 'sendInvitation']);
 
         // Projects
+        Route::post('projects/import', [ProjectImportController::class, 'store']);
         Route::apiResource('projects', ProjectController::class);
         Route::patch('projects/{project}/archive', [ProjectController::class, 'archive']);
-        Route::post('projects/{project}/milestones', [ProjectController::class, 'addMilestone']);
+        Route::post('projects/{project}/milestones', [ProjectMilestoneController::class, 'store']);
+        Route::patch('projects/{project}/milestones/{milestone}', [ProjectMilestoneController::class, 'update']);
+        Route::delete('projects/{project}/milestones/{milestone}', [ProjectMilestoneController::class, 'destroy']);
+        Route::post('projects/{project}/sprints', [ProjectSprintController::class, 'store']);
+        Route::patch('projects/{project}/sprints/{sprint}', [ProjectSprintController::class, 'update']);
+        Route::delete('projects/{project}/sprints/{sprint}', [ProjectSprintController::class, 'destroy']);
         Route::post('projects/{project}/links', [ProjectLinkController::class, 'store']);
+        Route::patch('projects/{project}/links/{link}', [ProjectLinkController::class, 'update']);
         Route::delete('projects/{project}/links/{link}', [ProjectLinkController::class, 'destroy']);
         Route::post('projects/{project}/notes', [ProjectNoteController::class, 'store']);
+        Route::patch('projects/{project}/notes/{note}', [ProjectNoteController::class, 'update']);
+        // POST, not GET: reading a vault password is an audited action and must never be cached.
+        Route::post('projects/{project}/notes/{note}/reveal', [ProjectNoteController::class, 'reveal'])->middleware('throttle:30,1');
         Route::patch('projects/{project}/notes/{note}/pin', [ProjectNoteController::class, 'togglePin']);
         Route::delete('projects/{project}/notes/{note}', [ProjectNoteController::class, 'destroy']);
         Route::post('projects/{project}/reports', [ProjectReportController::class, 'store']);
+        Route::patch('projects/{project}/reports/{report}', [ProjectReportController::class, 'update']);
         Route::patch('projects/{project}/reports/{report}/status', [ProjectReportController::class, 'updateStatus']);
         Route::delete('projects/{project}/reports/{report}', [ProjectReportController::class, 'destroy']);
 
