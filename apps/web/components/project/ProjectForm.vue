@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NamedRef, PersonRef, Project } from '~/types/project'
+import type { NamedRef, PersonRef, Project, ProjectTemplate } from '~/types/project'
 import { PRIORITIES, PROJECT_STATUSES, PROJECT_TYPES } from '~/utils/project-options'
 import { fieldErrors } from '~/utils/api-errors'
 
@@ -17,6 +17,8 @@ const saving = ref(false)
 const errors = ref<Record<string, string>>({})
 const products = ref<NamedRef[]>([])
 const clients = ref<NamedRef[]>([])
+const templates = ref<ProjectTemplate[]>([])
+const templateId = ref('')
 const form = ref(blank())
 
 function blank() {
@@ -35,6 +37,7 @@ function blank() {
     client_id: String(p?.client_id ?? ''),
     start_date: p?.start_date ?? '',
     due_date: p?.due_date ?? '',
+    is_focused: p?.is_focused ?? false,
     member_ids: (p?.members ?? []).map((m) => m.id),
   }
 }
@@ -43,6 +46,12 @@ watch(open, async (isOpen) => {
   if (!isOpen) return
   form.value = blank()
   errors.value = {}
+  templateId.value = ''
+  if (!props.project && !templates.value.length) {
+    api.get<{ data: ProjectTemplate[] }>('/project-templates', { silent: true })
+      .then((res) => { templates.value = res.data })
+      .catch(() => {}) // a project can be created without a template
+  }
   if (products.value.length || clients.value.length) return
   const [productRes, clientRes] = await Promise.allSettled([
     api.get<{ data: NamedRef[] }>('/products', { params: { per_page: 100 } }),
@@ -85,6 +94,10 @@ async function save() {
     const res = props.project
       ? await api.put<{ project: Project }>(`/projects/${props.project.id}`, body)
       : await api.post<{ project: Project }>('/projects', body)
+    if (!props.project && templateId.value) {
+      // The project exists by now, so a failed template (toasted by useApi) must not keep the form open.
+      await api.post(`/projects/${res.project.id}/apply-template`, { template_id: Number(templateId.value) }).catch(() => {})
+    }
     open.value = false
     emit('saved', res.project)
   } catch (err) {
@@ -102,6 +115,7 @@ async function save() {
         <UiInput v-model="form.name_ar" :label="t('projects.name_ar')" :error="errors.name_ar" required />
         <UiInput v-model="form.name_en" :label="t('projects.name_en')" :error="errors.name_en" dir="ltr" />
         <UiInput v-model="form.code" :label="t('projects.code')" :error="errors.code" :hint="t('projects.code_hint')" maxlength="20" dir="ltr" required />
+        <UiSelect v-if="!project && templates.length" v-model="templateId" class="sm:col-span-2" :label="t('work.templates.use')" :options="[none, ...templates.map((tpl) => ({ value: tpl.id, label: `${field(tpl, 'name')} (${t('work.templates.count', { count: tpl.tasks_count })})` }))]" />
         <UiSelect v-model="form.type" :label="t('projects.type')" :options="options(PROJECT_TYPES, 'projects.types')" :error="errors.type" />
         <UiSelect v-model="form.status" :label="t('projects.status')" :options="options(PROJECT_STATUSES, 'status')" :error="errors.status" />
         <UiSelect v-model="form.priority" :label="t('projects.priority')" :options="options(PRIORITIES, 'priority')" :error="errors.priority" />
@@ -113,6 +127,9 @@ async function save() {
       </div>
       <UiTextarea v-model="form.description_ar" :label="t('projects.description_ar')" :error="errors.description_ar" />
       <UiTextarea v-model="form.description_en" :label="t('projects.description_en')" :error="errors.description_en" dir="ltr" />
+      <label class="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
+        <input v-model="form.is_focused" type="checkbox" class="h-4 w-4 rounded accent-primary-600" />{{ t('work.portfolio.focus_label') }}
+      </label>
       <fieldset v-if="people.length">
         <legend class="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">{{ t('projects.members') }}</legend>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">

@@ -24,8 +24,10 @@ export interface TaskSummary {
   open: number
   overdue: number
   unassigned: number
-  /** Share of done tasks, ignoring cancelled ones (same rule as the API). */
+  /** Share of finished weight, ignoring cancelled tasks (same rule as the API). */
   percent: number
+  points: number
+  donePoints: number
   remainingHours: number
   byStatus: Record<TaskStatus, number>
 }
@@ -36,6 +38,9 @@ export function summarizeTasks(tasks: ProjectTask[]): TaskSummary {
 
   const open = tasks.filter(isOpenTask)
   const counted = tasks.length - byStatus.cancelled
+  const weight = (list: ProjectTask[]) => list.reduce((sum, t) => sum + (t.points ?? 1), 0)
+  const points = weight(tasks.filter((t) => t.status !== 'cancelled'))
+  const donePoints = weight(tasks.filter((t) => t.status === 'done'))
 
   return {
     total: counted,
@@ -43,10 +48,18 @@ export function summarizeTasks(tasks: ProjectTask[]): TaskSummary {
     open: open.length,
     overdue: open.filter((t) => t.is_overdue).length,
     unassigned: open.filter((t) => t.assignee_id === null).length,
-    percent: counted === 0 ? 0 : Math.round((byStatus.done / counted) * 100),
+    percent: weightedPercent(donePoints, points),
+    points,
+    donePoints,
     remainingHours: open.reduce((sum, t) => sum + (t.estimated_hours ?? 0), 0),
     byStatus,
   }
+}
+
+/** Rounding must not announce 100% while something is still open. */
+function weightedPercent(done: number, total: number): number {
+  if (total === 0) return 0
+  return done === total ? 100 : Math.min(99, Math.round((done / total) * 100))
 }
 
 export interface Workload {

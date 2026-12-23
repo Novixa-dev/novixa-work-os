@@ -275,4 +275,16 @@ class EffortAndFinanceTest extends TestCase
         $this->assertSame('auto', $old->refresh()->estimate_source);
         $this->assertNotNull($old->points);
     }
+
+    public function test_only_the_author_and_admins_change_a_document(): void
+    {
+        $body = ['title_ar' => 'دليل', 'slug' => 'guide', 'category' => 'sop', 'content_ar' => 'نص'];
+        $id = $this->actingAs($this->lead)->postJson('/api/v1/knowledge', $body)->assertCreated()->json('page.id');
+        $this->putJson("/api/v1/knowledge/{$id}", ['title_ar' => 'دليل جديد'] + $body)->assertOk()->assertJsonPath('page.title_ar', 'دليل جديد');
+
+        $other = User::factory()->create(['role' => 'member'])->fresh();
+        $this->actingAs($other)->putJson("/api/v1/knowledge/{$id}", $body)->assertForbidden();
+        $this->deleteJson("/api/v1/knowledge/{$id}")->assertForbidden();
+        $this->actingAs($this->owner)->deleteJson("/api/v1/knowledge/{$id}")->assertOk();
+    }
 }

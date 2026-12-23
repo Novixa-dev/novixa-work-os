@@ -15,8 +15,19 @@
 - **Project overview**: open, overdue and unassigned tasks, current sprint, next milestone, workload and items needing follow-up.
 - **Plan import** (`POST /projects/import`): a project with milestones, sprints, tasks, links and notes from one JSON file. See `docs/PROJECT-PLAN-IMPORT.md`.
 - Editing for projects, tasks, milestones, links, cards and reports, which could only be added or deleted before.
+- **Automatic estimates**: each task gets a type, points and hours from its text and from similar finished tasks, with no paid service. The rules are in Settings, and any value can be changed by hand.
+- **Drag and drop** for tasks and projects, with grouping by status or sprint.
+- **Task drawer**: comments, time log, attachments, subtasks and activity in one place.
+- **Task templates** for new projects, editable by admins, and saving a project as a template.
+- **Team effort**: completed points, hours and share of the work per developer, for all projects or one.
+- **Project finance**: client payments, expenses, team payouts and balances. The company share equals one team member's share when everyone does the same work.
+- **Portfolio board**: projects in focus, started, not started, paused and done.
+- **Schedule updates**: sprints start and close by date, and milestones follow their tasks. Each can be turned off in Settings.
+- Plan import accepts several projects in one file.
+- Knowledge documents can be edited and deleted by their author or an admin.
 
 ### Changed
+- My Work and the knowledge base were rebuilt.
 - The project page was split into small components, with tabs kept in the URL and task cards on phones.
 - Project progress always follows the tasks. The migration recalculates hand-typed percentages, and cancelled tasks no longer count.
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, Boxes, Building2, Calendar, Pencil, RotateCcw } from 'lucide-vue-next'
+import { Archive, Boxes, Building2, Calendar, Pencil, RotateCcw, Star } from 'lucide-vue-next'
 import { localDate, projectHealth, summarizeTasks } from '~/utils/project-stats'
 
 const emit = defineEmits<{ edit: [] }>()
@@ -33,6 +33,7 @@ async function toggleArchive() {
         <div class="flex flex-wrap items-center gap-2">
           <span class="inline-flex items-center h-6 px-2 rounded-md text-xs font-mono font-semibold bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 ring-1 ring-inset ring-slate-200/80 dark:ring-white/[0.06]" dir="ltr">{{ project.code }}</span>
           <UiBadge :status="project.status" dot>{{ t(`status.${project.status}`) }}</UiBadge>
+          <UiBadge v-if="project.is_focused" variant="warning"><Star class="w-3 h-3 me-1 fill-current" aria-hidden="true" />{{ t('work.portfolio.focus') }}</UiBadge>
           <UiBadge :priority="project.priority">{{ t(`priority.${project.priority}`) }}</UiBadge>
           <UiBadge variant="neutral">{{ t(`projects.types.${project.type}`) }}</UiBadge>
           <UiBadge v-if="health" :variant="healthVariant[health]">{{ t(`projects.health.${health}`) }}</UiBadge>
@@ -58,6 +59,7 @@ async function toggleArchive() {
           <UiButton v-if="canUpdate" variant="outline" size="sm" @click="emit('edit')">
             <Pencil class="w-3.5 h-3.5" aria-hidden="true" />{{ t('projects.edit_project') }}
           </UiButton>
+          <ProjectTemplateMenu v-if="canUpdate" />
           <UiButton v-if="project.can?.archive" variant="ghost" size="sm" @click="toggleArchive">
             <component :is="archived ? RotateCcw : Archive" class="w-3.5 h-3.5" aria-hidden="true" />{{ t(archived ? 'projects.restore' : 'projects.archive') }}
           </UiButton>

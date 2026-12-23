@@ -12,6 +12,7 @@ import {
   Flame,
   FolderKanban,
   Layers,
+  Columns3,
   LayoutGrid,
   List as ListIcon,
   Plus,
@@ -20,9 +21,10 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import type { PersonRef, Project, ProjectStatus } from '~/types/project'
+import { PORTFOLIO, portfolioColumn } from '~/utils/portfolio'
 import { PROJECT_STATUSES, PROJECT_TYPES } from '~/utils/project-options'
 
-const PAGE_SIZE = 30
+const PAGE_SIZE = 100
 
 const { t, isRtl } = useI18n()
 const { field, date, options } = useLocalized()
@@ -42,7 +44,7 @@ const users = ref<PersonRef[]>([])
 const searchQuery = ref('')
 const selectedStatus = ref('')
 const selectedType = ref('')
-const viewMode = ref<'grid' | 'table'>('grid')
+const viewMode = ref<'board' | 'grid' | 'table'>('board')
 const createOpen = ref(false)
 const importOpen = ref(false)
 
@@ -102,6 +104,11 @@ async function loadMoreProjects() {
   }
 }
 
+function onImported(ids: number[]) {
+  if (ids.length === 1) router.push(`/projects/${ids[0]}`)
+  else fetchProjects()
+}
+
 async function openCreate() {
   createOpen.value = true
   if (users.value.length) return
@@ -136,6 +143,37 @@ const accentByStatus: Record<ProjectStatus, string> = {
   on_hold: 'via-amber-500',
   planning: 'via-teal-500',
   archived: 'via-slate-400',
+}
+
+const views = computed(() => [
+  { value: 'board' as const, label: t('work.portfolio.board'), icon: Columns3 },
+  { value: 'grid' as const, label: t('projects.grid_view'), icon: LayoutGrid },
+  { value: 'table' as const, label: t('projects.table_view'), icon: ListIcon },
+])
+
+// The API already sorts by the order chosen on the board.
+const board = computed(() => PORTFOLIO.map((column) => ({
+  key: column.key,
+  title: t(`work.portfolio.${column.key}`),
+  dot: column.dot,
+  items: projects.value.filter((project) => project.status !== 'archived' && portfolioColumn(project) === column.key),
+})))
+
+async function arrange(project: Project, key: string, orderedIds: number[]) {
+  const target = PORTFOLIO.find((column) => column.key === key)
+  if (!target) return
+  const before = projects.value
+  const { status, is_focused } = target
+  const position = new Map(orderedIds.map((id, index) => [id, index]))
+  projects.value = before
+    .map((p) => (p.id === project.id ? { ...p, status, is_focused } : p))
+    .sort((a, b) => (position.has(a.id) && position.has(b.id) ? position.get(a.id)! - position.get(b.id)! : 0))
+  try {
+    await api.patch(`/projects/${project.id}/arrange`, { status, is_focused, ordered_ids: orderedIds })
+    await fetchProjects()
+  } catch {
+    projects.value = before
+  }
 }
 
 onMounted(fetchProjects)
@@ -173,26 +211,17 @@ onMounted(fetchProjects)
           :aria-label="t('projects.view_mode')"
         >
           <button
+            v-for="v in views"
+            :key="v.value"
             type="button"
             class="h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all"
-            :class="viewMode === 'grid' ? 'bg-white dark:bg-white/[0.1] text-primary-600 dark:text-white shadow-soft' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
-            :title="t('projects.grid_view')"
-            :aria-label="t('projects.grid_view')"
-            :aria-pressed="viewMode === 'grid'"
-            @click="viewMode = 'grid'"
+            :class="viewMode === v.value ? 'bg-white dark:bg-white/[0.1] text-primary-600 dark:text-white shadow-soft' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
+            :title="v.label"
+            :aria-label="v.label"
+            :aria-pressed="viewMode === v.value"
+            @click="viewMode = v.value"
           >
-            <LayoutGrid class="w-4 h-4" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="h-8 w-8 inline-flex items-center justify-center rounded-lg transition-all"
-            :class="viewMode === 'table' ? 'bg-white dark:bg-white/[0.1] text-primary-600 dark:text-white shadow-soft' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
-            :title="t('projects.table_view')"
-            :aria-label="t('projects.table_view')"
-            :aria-pressed="viewMode === 'table'"
-            @click="viewMode = 'table'"
-          >
-            <ListIcon class="w-4 h-4" aria-hidden="true" />
+            <component :is="v.icon" class="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -305,8 +334,20 @@ onMounted(fetchProjects)
       </UiButton>
     </div>
 
+    <!-- Portfolio board: what we focus on, what started, what is done -->
+    <UiBoard
+      v-else-if="viewMode === 'board' && selectedStatus !== 'archived'"
+      :columns="board"
+      :label="t('work.portfolio.board')"
+      :empty="t('work.portfolio.empty')"
+      :can-move="() => auth.isAdmin.value"
+      @move="({ item, column, orderedIds }) => arrange(item, column, orderedIds)"
+    >
+      <template #card="{ item }"><ProjectBoardCard :project="item" /></template>
+    </UiBoard>
+
     <!-- Grid Cards View -->
-    <div v-else-if="viewMode === 'grid'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div v-else-if="viewMode !== 'table'" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       <UiCard
         v-for="project in projects"
         :key="project.id"
@@ -532,6 +573,6 @@ onMounted(fetchProjects)
     <UiLoadMore :shown="projects.length" :total="projectsTotal" :loading="loadingMore" @more="loadMoreProjects" />
 
     <ProjectForm v-model="createOpen" :users="users" @saved="(created) => router.push(`/projects/${created.id}`)" />
-    <ProjectImport v-model="importOpen" @imported="(id) => router.push(`/projects/${id}`)" />
+    <ProjectImport v-model="importOpen" @imported="onImported" />
   </div>
 </template>

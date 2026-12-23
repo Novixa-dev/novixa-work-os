@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { AlertTriangle, CheckSquare, Flag, Repeat, UserPlus } from 'lucide-vue-next'
 import { activeSprint, daysUntil, isOpenTask, localDate, nextMilestone, summarizeTasks, workloadByAssignee } from '~/utils/project-stats'
-import { TASK_STATUSES } from '~/utils/project-options'
+import { STATUS_DOT, TASK_STATUSES } from '~/utils/project-options'
 
 const emit = defineEmits<{ open: [tab: string, filter?: string] }>()
 
-const { project, tasks } = useProjectHub()
+const { project, tasks, users, refresh } = useProjectHub()
+const openId = ref<number | null>(null)
 const { t } = useI18n()
 const { field, date } = useLocalized()
 
@@ -27,15 +28,6 @@ const tiles = computed(() => [
   { key: 'overdue', filter: 'overdue', icon: AlertTriangle, value: summary.value.overdue, tone: summary.value.overdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400' },
   { key: 'unassigned', filter: 'unassigned', icon: UserPlus, value: summary.value.unassigned, tone: summary.value.unassigned ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400' },
 ])
-
-const statusBar: Record<string, string> = {
-  backlog: 'bg-slate-300 dark:bg-slate-600',
-  todo: 'bg-teal-500',
-  in_progress: 'bg-blue-500',
-  in_review: 'bg-amber-500',
-  done: 'bg-emerald-500',
-  cancelled: 'bg-rose-400',
-}
 
 /** "in 5 days", "today" or "3 days late". */
 function relative(value: string | null): string {
@@ -99,7 +91,7 @@ function relative(value: string | null): string {
           <li v-for="status in TASK_STATUSES" :key="status" class="grid grid-cols-[7rem_1fr_2rem] items-center gap-3 text-xs">
             <span class="text-slate-600 dark:text-slate-300">{{ t(`status.${status}`) }}</span>
             <span class="h-1.5 rounded-full bg-slate-100 dark:bg-white/[0.05] overflow-hidden" aria-hidden="true">
-              <span class="block h-full rounded-full" :class="statusBar[status]" :style="{ width: `${(summary.byStatus[status] / tasks.length) * 100}%` }" />
+              <span class="block h-full rounded-full" :class="STATUS_DOT[status]" :style="{ width: `${(summary.byStatus[status] / tasks.length) * 100}%` }" />
             </span>
             <span class="text-end font-semibold tabular-nums text-slate-900 dark:text-white">{{ summary.byStatus[status] }}</span>
           </li>
@@ -126,7 +118,7 @@ function relative(value: string | null): string {
       <ul v-if="attention.length" class="divide-y divide-slate-100 dark:divide-white/[0.05]">
         <li v-for="task in attention" :key="task.id" class="py-2.5 flex items-center justify-between gap-3 text-sm">
           <span class="min-w-0">
-            <NuxtLink :to="{ path: '/tasks', query: { code: task.code } }" class="font-medium text-slate-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400">{{ field(task, 'title') }}</NuxtLink>
+            <button type="button" class="text-start font-medium text-slate-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400" @click="openId = task.id">{{ field(task, 'title') }}</button>
             <span class="block text-xs text-slate-500 dark:text-slate-400"><bdi class="font-mono">{{ task.code }}</bdi> · {{ task.assignee?.name || t('projects.no_assignee') }}</span>
           </span>
           <UiBadge :variant="task.is_overdue ? 'danger' : 'warning'">{{ relative(task.due_date) }}</UiBadge>
@@ -134,5 +126,7 @@ function relative(value: string | null): string {
       </ul>
       <p v-else class="text-sm text-slate-500 dark:text-slate-400">{{ t('projects.overview.no_attention') }}</p>
     </UiCard>
+
+    <TaskDrawer v-model:task-id="openId" :project="project" :people="users" @changed="refresh" />
   </div>
 </template>

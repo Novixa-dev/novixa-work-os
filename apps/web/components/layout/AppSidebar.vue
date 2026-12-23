@@ -101,11 +101,13 @@ import {
   BookOpen,
   Boxes,
   ClipboardCheck,
+  ChartNoAxesColumn,
   FolderKanban,
   LayoutDashboard,
   ListTodo,
   Settings,
   Users,
+  Wallet,
   X,
 } from 'lucide-vue-next'
 
@@ -119,13 +121,14 @@ defineEmits<{
 
 const route = useRoute()
 const { t, isRtl } = useI18n()
-const { user, isGuest } = useAuth()
+const { user, isAdmin, isGuest, isManager } = useAuth()
 
 interface NavItem {
   to: string
   label: string
   icon: Component
-  hideForGuest?: boolean
+  /** Hides the link from people the API would refuse. */
+  show?: () => boolean
 }
 
 interface NavGroup {
@@ -145,6 +148,7 @@ const groups: NavGroup[] = [
       { to: '/my-work', label: 'nav.my_work', icon: ClipboardCheck },
       { to: '/tasks', label: 'nav.tasks', icon: ListTodo },
       { to: '/projects', label: 'nav.projects', icon: FolderKanban },
+      { to: '/team', label: 'nav.effort', icon: ChartNoAxesColumn, show: () => isManager.value },
     ],
   },
   {
@@ -153,7 +157,8 @@ const groups: NavGroup[] = [
     label_en: 'Company Context',
     items: [
       { to: '/products', label: 'nav.products', icon: Boxes },
-      { to: '/crm', label: 'nav.crm', icon: Users, hideForGuest: true },
+      { to: '/crm', label: 'nav.crm', icon: Users, show: () => !isGuest.value },
+      { to: '/finance', label: 'nav.finance', icon: Wallet, show: () => isAdmin.value },
       { to: '/knowledge', label: 'nav.knowledge', icon: BookOpen },
     ],
   },
@@ -168,7 +173,7 @@ const groups: NavGroup[] = [
 ]
 
 const visibleGroups = computed(() =>
-  groups.map(g => ({ ...g, items: g.items.filter(i => !(i.hideForGuest && isGuest.value)) })),
+  groups.map(g => ({ ...g, items: g.items.filter(i => i.show?.() ?? true) })),
 )
 
 function isActive(path: string): boolean {

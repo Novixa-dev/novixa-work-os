@@ -1,4 +1,5 @@
-import { formatDate } from '~/utils/format-date'
+import { formatDate, formatDateTime } from '~/utils/format-date'
+import { formatMoney } from '~/utils/money'
 
 /** Reads bilingual `*_ar` / `*_en` fields in the active language, falling back to the other one. */
 export function useLocalized() {
@@ -14,10 +15,18 @@ export function useLocalized() {
     return formatDate(value, locale.value)
   }
 
+  function dateTime(value: string | null | undefined): string {
+    return formatDateTime(value, locale.value)
+  }
+
+  function money(minor: number, currency: string): string {
+    return formatMoney(minor, currency, locale.value)
+  }
+
   /** Select options for API enum values whose labels live under `prefix` in the locale files. */
   function options(values: readonly string[], prefix: string): { value: string; label: string }[] {
     return values.map((value) => ({ value, label: t(`${prefix}.${value}`) }))
   }
 
-  return { field, date, options }
+  return { field, date, dateTime, money, options }
 }

@@ -127,6 +127,8 @@ Route::prefix('v1')->group(function () {
         Route::get('knowledge', [KnowledgeController::class, 'index']);
         Route::get('knowledge/{slug}', [KnowledgeController::class, 'show']);
         Route::post('knowledge', [KnowledgeController::class, 'store']);
+        Route::put('knowledge/{page}', [KnowledgeController::class, 'update']);
+        Route::delete('knowledge/{page}', [KnowledgeController::class, 'destroy']);
 
         // Notifications
         Route::get('notifications', [NotificationController::class, 'index']);

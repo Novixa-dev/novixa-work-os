@@ -1,24 +1,30 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CheckSquare, FileCheck, Flag, FolderKanban, Key, LayoutDashboard, Link as LinkIcon, Repeat } from 'lucide-vue-next'
+import type { Component } from 'vue'
+import { ArrowLeft, ArrowRight, CheckSquare, FileCheck, Flag, FolderKanban, Key, LayoutDashboard, Link as LinkIcon, Repeat, Users, Wallet } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
 const { t, isRtl } = useI18n()
 
+const auth = useAuth()
 const hub = provideProjectHub(String(route.params.id))
 const { project, tasks, users, loading, failed } = hub
 
 const editOpen = ref(false)
 const taskFilter = ref('all')
 
-const tabs = computed(() => [
+const tabs = computed<{ id: string; label: string; icon: Component; count?: number }[]>(() => [
   { id: 'overview', label: t('projects.tab_overview'), icon: LayoutDashboard },
   { id: 'tasks', label: t('projects.tab_tasks'), icon: CheckSquare, count: tasks.value.length },
   { id: 'sprints', label: t('projects.tab_sprints'), icon: Repeat, count: project.value?.sprints?.length ?? 0 },
   { id: 'milestones', label: t('projects.tab_milestones'), icon: Flag, count: project.value?.milestones?.length ?? 0 },
+  ...(auth.isGuest.value ? [] : [
+    { id: 'team', label: t('work.effort.tab'), icon: Users },
+    { id: 'finance', label: t('finance.tab'), icon: Wallet },
+  ]),
+  { id: 'links', label: t('projects.tab_links'), icon: LinkIcon, count: project.value?.links?.length ?? 0 },
   { id: 'notes', label: t('projects.tab_notes'), icon: Key, count: project.value?.notes?.length ?? 0 },
   { id: 'reports', label: t('projects.tab_reports'), icon: FileCheck, count: project.value?.reports?.length ?? 0 },
-  { id: 'links', label: t('projects.tab_links'), icon: LinkIcon, count: project.value?.links?.length ?? 0 },
 ])
 
 // The tab lives in the URL so a section can be linked to and survives a refresh.
@@ -103,6 +109,8 @@ onMounted(hub.load)
         <ProjectTasks v-else-if="activeTab === 'tasks'" v-model:filter="taskFilter" />
         <ProjectSprints v-else-if="activeTab === 'sprints'" />
         <ProjectMilestones v-else-if="activeTab === 'milestones'" />
+        <TeamEffort v-else-if="activeTab === 'team'" :url="`/projects/${hub.projectId}/effort`" :title="t('work.effort.title')" />
+        <ProjectFinance v-else-if="activeTab === 'finance'" />
         <ProjectNotes v-else-if="activeTab === 'notes'" />
         <ProjectReports v-else-if="activeTab === 'reports'" />
         <ProjectLinks v-else />

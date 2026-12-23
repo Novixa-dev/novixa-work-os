@@ -151,9 +151,9 @@
                 <Check class="w-3 h-3 text-transparent group-hover:text-emerald-500/40 hover:!text-emerald-500" aria-hidden="true" />
               </button>
               <div class="min-w-0">
-                <p class="text-[13px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                <NuxtLink :to="`/tasks?code=${task.code}`" class="block text-[13px] font-semibold text-slate-900 dark:text-slate-100 truncate hover:text-primary-600 dark:hover:text-primary-400">
                   {{ loc(task, 'title') }}
-                </p>
+                </NuxtLink>
                 <p class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                   <span class="font-mono" dir="ltr">{{ task.code }}</span>
                   <template v-if="task.project">
@@ -438,7 +438,7 @@ function loc(obj: any, base: string): string {
 }
 
 const todayLabel = computed(() =>
-  new Date().toLocaleDateString(locale.value === 'ar' ? 'ar-SA' : 'en-US', {
+  new Date().toLocaleDateString(locale.value === 'ar' ? 'ar-u-ca-gregory-nu-latn' : 'en-GB', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -514,6 +514,6 @@ const metricCards = computed<MetricCard[]>(() => {
 function formatTime(isoStr: string) {
   if (!isoStr) return ''
   const d = new Date(isoStr)
-  return d.toLocaleTimeString(isRtl.value ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString(isRtl.value ? 'ar-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 </script>
