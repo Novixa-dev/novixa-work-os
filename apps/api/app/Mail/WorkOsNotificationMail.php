@@ -6,9 +6,11 @@ use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Symfony\Component\Mime\Email;
 
 class WorkOsNotificationMail extends Mailable implements ShouldQueue
 {
@@ -33,7 +35,10 @@ class WorkOsNotificationMail extends Mailable implements ShouldQueue
             ? "{$this->titleAr} — Novixa WorkOS"
             : "{$this->titleEn} — Novixa WorkOS";
 
-        return new Envelope(subject: $subject);
+        return new Envelope(
+            subject: $subject,
+            replyTo: [new Address('info@novixa.dev', 'Novixa')],
+        );
     }
 
     public function content(): Content
@@ -45,7 +50,8 @@ class WorkOsNotificationMail extends Mailable implements ShouldQueue
         }
 
         $targetPath = $this->link ? '/'.ltrim($this->link, '/') : '/dashboard';
-        $actionUrl = e($baseUrl.$basePath.$targetPath);
+        $rawActionUrl = $baseUrl.$basePath.$targetPath;
+        $actionUrl = e($rawActionUrl);
 
         $isArabic = ($this->recipient->locale ?? 'ar') === 'ar';
         $dir = $isArabic ? 'rtl' : 'ltr';
@@ -97,6 +103,19 @@ class WorkOsNotificationMail extends Mailable implements ShouldQueue
 </body>
 </html>
 HTML;
+
+        $plainTitle = $isArabic ? $this->titleAr : ($this->titleEn ?: $this->titleAr);
+        $plainText = trim(implode("\n\n", array_filter([
+            $isArabic ? "مرحباً {$this->recipient->name}،" : "Hello {$this->recipient->name},",
+            $plainTitle,
+            $primaryBody,
+            "{$ctaLabel}: {$rawActionUrl}",
+            $footerNote,
+        ])));
+
+        $this->withSymfonyMessage(function (Email $message) use ($plainText): void {
+            $message->text($plainText);
+        });
 
         return new Content(htmlString: $html);
     }

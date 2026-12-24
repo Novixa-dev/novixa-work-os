@@ -5,9 +5,11 @@ namespace App\Mail;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Symfony\Component\Mime\Email;
 
 class TeamInvitationMail extends Mailable
 {
@@ -23,6 +25,7 @@ class TeamInvitationMail extends Mailable
     {
         return new Envelope(
             subject: 'دعوة للانضمام إلى Novixa WorkOS | Team Invitation',
+            replyTo: [new Address('info@novixa.dev', 'Novixa')],
         );
     }
 
@@ -33,7 +36,8 @@ class TeamInvitationMail extends Mailable
         if ($basePath === '/') {
             $basePath = '';
         }
-        $loginUrl = e($baseUrl.$basePath.'/auth/login');
+        $rawLoginUrl = $baseUrl.$basePath.'/auth/login';
+        $loginUrl = e($rawLoginUrl);
 
         $name = e($this->user->name);
         $email = e($this->user->email);
@@ -74,6 +78,23 @@ class TeamInvitationMail extends Mailable
 </body>
 </html>
 HTML;
+
+        $plainPasswordLine = $this->plainPassword !== null && $this->plainPassword !== ''
+            ? "Temporary Password: {$this->plainPassword}"
+            : 'Use your existing password to sign in.';
+
+        $plainText = trim(implode("\n\n", [
+            "مرحباً {$this->user->name} / Hello {$this->user->name},",
+            'تم إنشاء حسابك في منصة Novixa WorkOS / Your Novixa WorkOS account is ready.',
+            "Email: {$this->user->email}",
+            $plainPasswordLine,
+            "Role: {$this->user->role}",
+            "Login: {$rawLoginUrl}",
+        ]));
+
+        $this->withSymfonyMessage(function (Email $message) use ($plainText): void {
+            $message->text($plainText);
+        });
 
         return new Content(
             htmlString: $html,
