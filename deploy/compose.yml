@@ -12,6 +12,8 @@ x-api: &api
   volumes:
     - storage:/var/www/html/storage/app
   networks: [internal]
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
   logging:

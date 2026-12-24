@@ -28,14 +28,23 @@ class TeamInvitationMail extends Mailable
 
     public function content(): Content
     {
-        $loginUrl = rtrim((string) config('app.frontend_url', config('app.url', 'https://novixa-work-os.novixa.dev')), '/').'/app/auth/login';
+        $baseUrl = rtrim((string) config('app.frontend_url', config('app.url', 'https://novixa-work-os.novixa.dev')), '/');
+        $basePath = '/'.trim((string) config('app.frontend_base_path', '/app'), '/');
+        if ($basePath === '/') {
+            $basePath = '';
+        }
+        $loginUrl = e($baseUrl.$basePath.'/auth/login');
 
-        $passwordLine = $this->plainPassword
-            ? "<p><strong>كلمة المرور المؤقتة / Temporary Password:</strong> <code>{$this->plainPassword}</code></p>"
-            : '<p>يمكنك تسجيل الدخول باستخدام كلمة المرور الخاصة بك.</p>';
+        $name = e($this->user->name);
+        $email = e($this->user->email);
+        $role = e($this->user->role);
+
+        $passwordLine = $this->plainPassword !== null && $this->plainPassword !== ''
+            ? '<p><strong>كلمة المرور المؤقتة / Temporary Password:</strong> <code>'.e($this->plainPassword).'</code></p>'
+            : '<p>يمكنك تسجيل الدخول باستخدام كلمة المرور الخاصة بك. / You can sign in with your password.</p>';
 
         $inviterLine = $this->invitedBy
-            ? "<p>تمت دعوتك بواسطة: <strong>{$this->invitedBy}</strong></p>"
+            ? '<p>تمت دعوتك بواسطة / Invited by: <strong>'.e($this->invitedBy).'</strong></p>'
             : '';
 
         $html = <<<HTML
@@ -52,12 +61,12 @@ class TeamInvitationMail extends Mailable
 </head>
 <body>
   <div class="card">
-    <h2>مرحباً {$this->user->name} 👋</h2>
+    <h2>مرحباً {$name} 👋</h2>
     <p>تم إنشاء حسابك في منصة <strong>Novixa WorkOS</strong> لإدارة المشاريع والمهام.</p>
     {$inviterLine}
-    <p><strong>البريد الإلكتروني / Email:</strong> <code>{$this->user->email}</code></p>
+    <p><strong>البريد الإلكتروني / Email:</strong> <code>{$email}</code></p>
     {$passwordLine}
-    <p><strong>الدور / Role:</strong> {$this->user->role}</p>
+    <p><strong>الدور / Role:</strong> {$role}</p>
     <a class="btn" href="{$loginUrl}">تسجيل الدخول إلى المنصة / Login to WorkOS</a>
     <hr style="margin: 24px 0; border: none; border-top: 1px solid #e2e8f0;">
     <p style="font-size: 12px; color: #64748b;">Novixa WorkOS — Engineered for Growth</p>

@@ -4,7 +4,6 @@ namespace App\Modules\Work\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
-use App\Models\Notification;
 use App\Models\Task;
 use App\Modules\Projects\Services\ProjectProgress;
 use App\Modules\Work\Requests\TaskStoreRequest;
@@ -14,6 +13,7 @@ use App\Modules\Work\Resources\TaskResource;
 use App\Modules\Work\Services\TaskEstimator;
 use App\Modules\Work\Services\TaskWorkflow;
 use App\Support\Like;
+use App\Support\Notify;
 use App\Support\Pagination;
 use App\Support\PriorityOrder;
 use App\Support\WorkRules;
@@ -328,13 +328,15 @@ class TaskController extends Controller
         $progress->taskChanged($task);
 
         if ($task->reporter_id && $task->reporter_id !== $user->id) {
-            Notification::create([
-                'user_id' => $task->reporter_id,
-                'type' => 'task.claimed',
-                'title_ar' => "بدأ {$user->name} العمل على {$task->code}",
-                'title_en' => "{$user->name} started working on {$task->code}",
-                'link' => "/tasks?code={$task->code}",
-            ]);
+            Notify::send(
+                [$task->reporter],
+                'task.claimed',
+                "بدأ {$user->name} العمل على {$task->code}",
+                "{$user->name} started working on {$task->code}",
+                "/tasks?code={$task->code}",
+                bodyAr: "المهمة: {$task->title_ar}",
+                bodyEn: "Task: {$task->title_en}",
+            );
         }
         AuditLog::log('task.claimed', $task, ['assignee_id' => $user->id]);
 

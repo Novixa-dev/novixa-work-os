@@ -11,6 +11,7 @@ use App\Modules\Identity\Requests\UserCreateRequest;
 use App\Modules\Identity\Requests\UserUpdateRequest;
 use App\Modules\Identity\Resources\UserResource;
 use App\Support\Like;
+use App\Support\Notify;
 use App\Support\Pagination;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -144,12 +145,25 @@ class UserController extends Controller
             ], 422);
         }
 
+        $previousRole = $user->role;
         $user->update($validated);
 
         // A changed password must end the sessions opened with the old one (the current one stays).
         if (isset($validated['password'])) {
             $currentToken = PersonalAccessToken::findToken((string) $request->bearerToken());
             $user->tokens()->whereKeyNot($currentToken?->getKey() ?? 0)->delete();
+        }
+
+        if ($user->role !== $previousRole && $user->id !== $request->user()->id) {
+            Notify::send(
+                [$user],
+                'user.role_changed',
+                "تم تحديث صلاحيتك إلى: {$user->role}",
+                "Your role was updated to: {$user->role}",
+                '/settings',
+                bodyAr: "قام {$request->user()->name} بتحديث دورك في المنظومة.",
+                bodyEn: "{$request->user()->name} updated your workspace role.",
+            );
         }
 
         AuditLog::log('user.updated', $user, [
@@ -177,6 +191,14 @@ class UserController extends Controller
 
         if (! $user->is_active) {
             $user->tokens()->delete();
+        } else {
+            Notify::send(
+                [$user],
+                'user.reactivated',
+                'تم إعادة تفعيل حسابك في Novixa WorkOS',
+                'Your Novixa WorkOS account has been reactivated',
+                '/dashboard',
+            );
         }
 
         AuditLog::log('user.toggle_active', $user, [
@@ -193,11 +215,23 @@ class UserController extends Controller
     {
         $this->authorize('update', $user);
 
-        Mail::to($user->email)->send(new TeamInvitationMail(
-            $user,
-            null,
-            $request->user()?->name
-        ));
+        $emailSent = false;
+        $mailError = null;
+        try {
+            Mail::to($user->email)->send(new TeamInvitationMail(
+                $user,
+                null,
+                $request->user()?->name
+            ));
+            $emailSent = true;
+        } catch (\Throwable $e) {
+            $mailError = $e->getMessage();
+            Log::warning('Failed to resend team invitation email', [
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'error' => $mailError,
+            ]);
+        }
 
         Notification::create([
             'user_id' => $user->id,
@@ -211,11 +245,22 @@ class UserController extends Controller
         AuditLog::log('user.invited', $user, [
             'email' => $user->email,
             'invited_by' => $request->user()?->email,
+            'email_sent' => $emailSent,
         ]);
+
+        if (! $emailSent) {
+            return response()->json([
+                'message' => 'تعذر إرسال البريد الإلكتروني عبر الخادم / Failed to send invitation email',
+                'email' => $user->email,
+                'email_sent' => false,
+                'error' => $mailError,
+            ], 422);
+        }
 
         return response()->json([
             'message' => 'تم إرسال الدعوة بنجاح / Invitation sent successfully',
             'email' => $user->email,
+            'email_sent' => true,
         ]);
     }
 }

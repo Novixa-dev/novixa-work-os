@@ -27,7 +27,8 @@
     "quick_create": "Quick Create",
     "notifications": "Notifications",
     "effort": "Team effort",
-    "finance": "Finance"
+    "finance": "Finance",
+    "vault": "Company Vault & Accounts"
   },
   "dashboard": {
     "welcome": "Welcome back, {name}",
@@ -366,7 +367,16 @@
     "theme_system": "System Default",
     "save_changes": "Save Changes",
     "work_tab": "Work rules",
-    "templates_tab": "Task templates"
+    "templates_tab": "Task templates",
+    "mail_title": "Email & SMTP Diagnostics",
+    "mail_subtitle": "Verify outbound email configuration and send a test email",
+    "mail_configured": "SMTP Configured",
+    "mail_not_configured": "SMTP Not Configured",
+    "mail_driver": "Mailer Driver",
+    "mail_host": "SMTP Host & Port",
+    "mail_from": "From Address",
+    "mail_test_recipient": "Test Recipient Email",
+    "mail_send_test": "Send Test Email"
   },
   "status": {
     "backlog": "Backlog",
@@ -616,5 +626,93 @@
     "by_project": "By project",
     "upcoming": "Payments we wait for",
     "no_upcoming": "No payments are scheduled."
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "vault": {
+    "title": "Company Vault & Accounts",
+    "subtitle": "Manage Novixa social media accounts, servers, SSH keys, emails, plans, notes, and renewal reminders",
+    "add_account": "Add Account / Asset",
+    "edit_account": "Edit Account / Asset",
+    "summary_total": "Total Items",
+    "summary_expiring": "Expiring Soon",
+    "summary_expired": "Expired",
+    "summary_reminders": "Due Reminders",
+    "search_placeholder": "Search by title, platform, handle, URL, or notes...",
+    "filter_expiring_only": "Expiring within 30 days",
+    "empty_title": "No accounts or assets recorded yet",
+    "empty_hint": "Store social media logins, Contabo VPS details, SSH keys, email accounts, plans, and renewal reminders securely.",
+    "handle": "Handle / IP",
+    "login_id": "Username / Email",
+    "encrypted_secrets": "Encrypted Credentials",
+    "reveal_secrets": "Reveal",
+    "hide_secrets": "Hide",
+    "password": "Password",
+    "password_optional_edit": "Password (leave blank to keep current)",
+    "ssh_key": "SSH Key",
+    "recovery_codes": "2FA / Recovery Codes / Tokens",
+    "secret_leave_blank": "Leave blank to keep existing value",
+    "plans_ideas": "Plans & Ideas",
+    "notes": "Notes",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "toggle_pin": "Pin / Unpin",
+    "edit": "Edit",
+    "delete": "Delete",
+    "delete_confirm": "Delete \"{title}\" permanently?",
+    "saved_success": "Saved successfully",
+    "deleted_success": "Deleted successfully",
+    "field_title": "Title",
+    "field_category": "Category",
+    "field_platform": "Platform / Provider",
+    "field_url": "Login / Profile URL",
+    "field_visibility": "Access Visibility",
+    "field_status": "Status",
+    "billing_reminders_section": "Subscription, Renewal & Reminders",
+    "billing_cycle": "Billing Cycle",
+    "cost_amount": "Cost",
+    "cost_currency": "Currency",
+    "expires_at": "Expiration / Renewal Date",
+    "remind_at": "Custom Reminder Date",
+    "remind_days_before": "Remind Days Before Expiry",
+    "reminder_note": "Reminder Action / Note",
+    "reminder_note_placeholder": "e.g. Renew Contabo VPS or publish Q1 plan",
+    "auto_renew": "Auto-renew enabled",
+    "expires_in": "Expires in {days} day(s)",
+    "expires_today": "Expires today",
+    "expired_days": "Expired {days} day(s) ago",
+    "categories": {
+      "all": "All",
+      "social_media": "Social Media",
+      "server_vps": "Servers & VPS",
+      "email": "Email Accounts",
+      "domain_hosting": "Domains & Hosting",
+      "subscription": "Subscriptions",
+      "plan_idea": "Plans & Ideas",
+      "note": "Notes",
+      "other": "Other"
+    },
+    "visibility": {
+      "admins_only": "Admins Only",
+      "managers": "Managers & Admins",
+      "team": "All Team Members"
+    },
+    "status": {
+      "active": "Active",
+      "expiring_soon": "Expiring Soon",
+      "expired": "Expired",
+      "paused": "Paused",
+      "archived": "Archived"
+    },
+    "billing": {
+      "monthly": "Monthly",
+      "quarterly": "Quarterly",
+      "yearly": "Yearly",
+      "one_time": "One-time",
+      "free": "Free",
+      "custom": "Custom"
+    }
   }
 }

@@ -127,7 +127,7 @@
       <UiInput
         v-model="clientForm.name_ar"
         :label="isRtl ? 'اسم العميل / الشركة' : 'Client Name'"
-        placeholder="مثال: شركة الريان اللوجستية"
+        :placeholder="isRtl ? 'مثال: شركة الريان اللوجستية' : 'e.g. Al-Rayan Logistics Co.'"
         required
       />
 
@@ -135,7 +135,7 @@
         <UiInput
           v-model="clientForm.city"
           :label="isRtl ? 'المدينة' : 'City'"
-          placeholder="المكلا، سيئون، الرياض..."
+          :placeholder="isRtl ? 'المكلا، سيئون، الرياض...' : 'Mukalla, Riyadh, Dubai...'"
         />
         <UiInput
           v-model="clientForm.phone"

@@ -20,6 +20,11 @@ This document maintains a living, timestamped record of implementation progress,
 
 ## Chronological Progress Entries
 
+### 2026-12-24: Company Vault, Email Notification Pipeline & Bilingual Audit
+- **Company Vault & Accounts (`/vault`):** Added `company_accounts` table, `CompanyAccount` model (with Laravel `encrypted` casts for `password`, `ssh_key`, `recovery_codes`), `CompanyAccountPolicy` (`admins_only`, `managers`, `team` visibility; guests blocked), `CompanyAccountController` (CRUD + rate-limited audited `reveal`), and `workos:account-reminders` hourly command for subscription expirations and custom reminders.
+- **Email Notification System:** Created queued bilingual `WorkOsNotificationMail`, wired `Notify::send()` to queue emails across project member additions, task assignments/claims/reviews/completions/unblocking, comments/mentions, deadline reminders, deal wins, role changes, and vault reminders; added admin `GET /settings/mail-status` & `POST /settings/test-email` diagnostics; fixed `deploy/remote-deploy.sh` & `deploy/compose.yml` SMTP defaults and host-gateway routing; added `scripts/vps-check-mail.sh`.
+- **i18n Audit:** Completed AR/EN translations for all new modules and fixed hardcoded Arabic/mixed strings in `products/index.vue`, `QuickCreateModal.vue`, and `settings/index.vue`.
+
 ### 2026-12-23: Effort, Finance, Templates and Portfolio
 - Added automatic estimates, drag and drop, the task drawer, templates, team effort, project finance and the portfolio board (ADR-008, ADR-009).
 - Rebuilt My Work and the knowledge base, and added work rules and templates to Settings.

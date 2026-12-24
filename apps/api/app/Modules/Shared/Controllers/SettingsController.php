@@ -3,11 +3,14 @@
 namespace App\Modules\Shared\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Mail\WorkOsNotificationMail;
 use App\Models\AuditLog;
 use App\Models\WorkspaceSetting;
 use App\Support\WorkRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class SettingsController extends Controller
 {
@@ -80,5 +83,66 @@ class SettingsController extends Controller
             'message' => 'تم تحديث إعدادات المنظومة بنجاح',
             'settings' => $validated,
         ]);
+    }
+
+    public function mailStatus(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $mailer = (string) config('mail.default', 'log');
+        $host = (string) config("mail.mailers.{$mailer}.host", '');
+        $port = config("mail.mailers.{$mailer}.port");
+        $from = (string) config('mail.from.address', '');
+
+        return response()->json([
+            'mailer' => $mailer,
+            'host' => $host,
+            'port' => $port,
+            'from_address' => $from,
+            'configured' => $mailer === 'smtp' && $host !== '' && $host !== '127.0.0.1' && $from !== '' && $from !== 'hello@example.com',
+        ]);
+    }
+
+    public function sendTestEmail(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+
+        $validated = $request->validate([
+            'email' => ['nullable', 'email', 'max:255'],
+        ]);
+
+        $targetEmail = $validated['email'] ?? $request->user()->email;
+
+        try {
+            Mail::to($targetEmail)->sendNow(new WorkOsNotificationMail(
+                $request->user(),
+                'system.test_email',
+                'رسالة اختبار البريد الإلكتروني',
+                'Test Email from Novixa WorkOS',
+                'تم إرسال هذه الرسالة بنجاح للتحقق من إعدادات خادم البريد SMTP.',
+                'This test email confirms that your SMTP mail configuration is working properly.',
+                '/settings',
+            ));
+
+            AuditLog::log('settings.test_email_sent', null, ['to' => $targetEmail]);
+
+            return response()->json([
+                'message' => 'تم إرسال رسالة الاختبار بنجاح / Test email sent successfully',
+                'email' => $targetEmail,
+                'mailer' => config('mail.default'),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Test email failed', [
+                'to' => $targetEmail,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'فشل إرسال رسالة الاختبار / Failed to send test email',
+                'email' => $targetEmail,
+                'mailer' => config('mail.default'),
+                'error' => $e->getMessage(),
+            ], 422);
+        }
     }
 }

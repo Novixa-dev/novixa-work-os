@@ -227,10 +227,39 @@ const filteredUsers = computed(() => {
   })
 })
 
+const mailStatus = ref<{ mailer: string; host: string; port: number | string | null; from_address: string; configured: boolean } | null>(null)
+const testEmailTarget = ref('')
+const sendingTestEmail = ref(false)
+const testEmailResult = ref<{ ok: boolean; text: string } | null>(null)
+
+async function loadMailStatus() {
+  try {
+    mailStatus.value = await api.get('/settings/mail-status', { silent: true })
+  } catch {
+    mailStatus.value = null
+  }
+}
+
+async function handleSendTestEmail() {
+  sendingTestEmail.value = true
+  testEmailResult.value = null
+  try {
+    const res = await api.post<{ message: string; email: string }>('/settings/test-email', {
+      email: testEmailTarget.value || undefined,
+    })
+    testEmailResult.value = { ok: true, text: res.message }
+  } catch (err: unknown) {
+    const e = err as { data?: { message?: string; error?: string } }
+    testEmailResult.value = { ok: false, text: e?.data?.error || e?.data?.message || t('app.error') }
+  } finally {
+    sendingTestEmail.value = false
+  }
+}
+
 onMounted(async () => {
   await loadProfile()
   if (auth.isAdmin.value) {
-    await Promise.all([loadTeam(), loadWorkspaceInfo()])
+    await Promise.all([loadTeam(), loadWorkspaceInfo(), loadMailStatus()])
   } else if (!auth.isGuest.value) {
     await loadTeam()
   }
@@ -571,11 +600,11 @@ onMounted(async () => {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <UiSelect
               v-model="workspaceForm.default_currency"
-              label="العملة الافتراضية / Default Currency"
+              :label="locale === 'ar' ? 'العملة الافتراضية' : 'Default Currency'"
               :options="[
                 { value: 'USD', label: 'USD ($)' },
-                { value: 'SAR', label: 'SAR (ريال سعودي)' },
-                { value: 'YER', label: 'YER (ريال يمني)' }
+                { value: 'SAR', label: locale === 'ar' ? 'SAR (ريال سعودي)' : 'SAR (Saudi Riyal)' },
+                { value: 'YER', label: locale === 'ar' ? 'YER (ريال يمني)' : 'YER (Yemeni Rial)' }
               ]"
             />
             <UiSelect
@@ -595,6 +624,63 @@ onMounted(async () => {
             </UiButton>
           </div>
         </form>
+      </UiCard>
+
+      <!-- Mail / SMTP Diagnostics & Test Email -->
+      <UiCard>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Mail class="w-5 h-5 text-primary-600 dark:text-primary-400" aria-hidden="true" />
+              {{ t('settings.mail_title') }}
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ t('settings.mail_subtitle') }}</p>
+          </div>
+          <UiBadge v-if="mailStatus" :variant="mailStatus.configured ? 'success' : 'warning'">
+            {{ mailStatus.configured ? t('settings.mail_configured') : t('settings.mail_not_configured') }}
+          </UiBadge>
+        </div>
+
+        <div v-if="mailStatus" class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <span class="text-slate-500 block">{{ t('settings.mail_driver') }}</span>
+            <span class="font-mono font-bold text-slate-900 dark:text-white">{{ mailStatus.mailer }}</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <span class="text-slate-500 block">{{ t('settings.mail_host') }}</span>
+            <span class="font-mono font-bold text-slate-900 dark:text-white" dir="ltr">{{ mailStatus.host || '—' }}:{{ mailStatus.port || '—' }}</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+            <span class="text-slate-500 block">{{ t('settings.mail_from') }}</span>
+            <span class="font-mono font-bold text-slate-900 dark:text-white truncate block" dir="ltr">{{ mailStatus.from_address || '—' }}</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+          <div class="flex-1">
+            <UiInput
+              v-model="testEmailTarget"
+              :label="t('settings.mail_test_recipient')"
+              type="email"
+              :placeholder="auth.user.value?.email || 'admin@novixa.dev'"
+            />
+          </div>
+          <UiButton type="button" variant="secondary" :disabled="sendingTestEmail" @click="handleSendTestEmail">
+            {{ sendingTestEmail ? t('app.loading') : t('settings.mail_send_test') }}
+          </UiButton>
+        </div>
+
+        <div
+          v-if="testEmailResult"
+          :class="[
+            'mt-3 p-3 rounded-xl text-xs font-medium',
+            testEmailResult.ok
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300',
+          ]"
+        >
+          {{ testEmailResult.text }}
+        </div>
       </UiCard>
     </div>
 

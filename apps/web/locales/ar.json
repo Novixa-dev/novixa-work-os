@@ -27,7 +27,8 @@
     "quick_create": "إنشاء سريع",
     "notifications": "الإشعارات",
     "effort": "جهد الفريق",
-    "finance": "المالية"
+    "finance": "المالية",
+    "vault": "حسابات وخزنة الشركة"
   },
   "dashboard": {
     "welcome": "مرحباً، {name}",
@@ -366,7 +367,16 @@
     "theme_system": "تلقائي حسب النظام",
     "save_changes": "حفظ التغييرات",
     "work_tab": "قواعد العمل",
-    "templates_tab": "قوالب المهام"
+    "templates_tab": "قوالب المهام",
+    "mail_title": "تشخيص البريد الإلكتروني (SMTP)",
+    "mail_subtitle": "التحقق من إعدادات إرسال البريد وإرسال رسالة اختبار",
+    "mail_configured": "SMTP مُفعّل",
+    "mail_not_configured": "SMTP غير مُفعّل",
+    "mail_driver": "محرك الإرسال",
+    "mail_host": "خادم SMTP والمنفذ",
+    "mail_from": "عنوان المرسل",
+    "mail_test_recipient": "البريد المستلم للاختبار",
+    "mail_send_test": "إرسال رسالة اختبار"
   },
   "status": {
     "backlog": "قيد التخطيط",
@@ -616,5 +626,93 @@
     "by_project": "حسب المشروع",
     "upcoming": "دفعات ننتظرها",
     "no_upcoming": "لا توجد دفعات مجدولة."
+  },
+  "common": {
+    "save": "حفظ",
+    "cancel": "إلغاء"
+  },
+  "vault": {
+    "title": "حسابات وخزنة الشركة",
+    "subtitle": "إدارة حسابات التواصل الاجتماعي، الخوادم ومفاتيح SSH، البريد الإلكتروني، الخطط، الملاحظات، وتنبيهات التجديد",
+    "add_account": "إضافة حساب / مورد",
+    "edit_account": "تعديل الحساب / المورد",
+    "summary_total": "إجمالي العناصر",
+    "summary_expiring": "تنتهي قريباً",
+    "summary_expired": "منتهية الصلاحية",
+    "summary_reminders": "تذكيرات مستحقة",
+    "search_placeholder": "بحث بالعنوان، المنصة، المعرف، الرابط، أو الملاحظات...",
+    "filter_expiring_only": "تنتهي خلال 30 يوماً",
+    "empty_title": "لا توجد حسابات أو أصول مسجلة بعد",
+    "empty_hint": "احفظ بيانات حسابات التواصل الاجتماعي، خادم Contabo، مفاتيح SSH، حسابات البريد، الخطط، وتنبيهات التجديد بأمان.",
+    "handle": "المعرف / IP",
+    "login_id": "اسم المستخدم / البريد",
+    "encrypted_secrets": "بيانات دخول مشفرة",
+    "reveal_secrets": "إظهار",
+    "hide_secrets": "إخفاء",
+    "password": "كلمة المرور",
+    "password_optional_edit": "كلمة المرور (اتركها فارغة للإبقاء على الحالية)",
+    "ssh_key": "مفتاح SSH",
+    "recovery_codes": "رموز الاسترداد / 2FA / مفاتيح API",
+    "secret_leave_blank": "اتركه فارغاً للإبقاء على القيمة الحالية",
+    "plans_ideas": "الأفكار والخطط",
+    "notes": "الملاحظات والتفاصيل",
+    "copy": "نسخ",
+    "copied": "تم النسخ إلى الحافظة",
+    "toggle_pin": "تثبيت / إلغاء التثبيت",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "delete_confirm": "هل أنت متأكد من حذف \"{title}\" نهائياً؟",
+    "saved_success": "تم الحفظ بنجاح",
+    "deleted_success": "تم الحذف بنجاح",
+    "field_title": "العنوان",
+    "field_category": "التصنيف",
+    "field_platform": "المنصة / المزود",
+    "field_url": "رابط الدخول / الحساب",
+    "field_visibility": "صلاحية الوصول",
+    "field_status": "الحالة",
+    "billing_reminders_section": "الاشتراك والتجديد والتنبيهات",
+    "billing_cycle": "دورة الفوترة",
+    "cost_amount": "التكلفة",
+    "cost_currency": "العملة",
+    "expires_at": "تاريخ الانتهاء / التجديد",
+    "remind_at": "تاريخ تذكير مخصص",
+    "remind_days_before": "التنبيه قبل الانتهاء بـ (أيام)",
+    "reminder_note": "ملاحظة التذكير / المطلوب تنفيذه",
+    "reminder_note_placeholder": "مثال: تجديد خادم Contabo أو نشر خطة الربع الأول",
+    "auto_renew": "التجديد التلقائي مفعل",
+    "expires_in": "ينتهي خلال {days} يوم",
+    "expires_today": "ينتهي اليوم",
+    "expired_days": "منتهي منذ {days} يوم",
+    "categories": {
+      "all": "الكل",
+      "social_media": "التواصل الاجتماعي",
+      "server_vps": "الخوادم و VPS",
+      "email": "البريد الإلكتروني",
+      "domain_hosting": "النطاقات والاستضافة",
+      "subscription": "الاشتراكات",
+      "plan_idea": "الخطط والأفكار",
+      "note": "الملاحظات",
+      "other": "أخرى"
+    },
+    "visibility": {
+      "admins_only": "للمدراء فقط",
+      "managers": "المدراء وقادة المشاريع",
+      "team": "كافة الفريق"
+    },
+    "status": {
+      "active": "نشط",
+      "expiring_soon": "ينتهي قريباً",
+      "expired": "منتهي",
+      "paused": "متوقف مؤقتاً",
+      "archived": "مؤرشف"
+    },
+    "billing": {
+      "monthly": "شهري",
+      "quarterly": "ربع سنوي",
+      "yearly": "سنوي",
+      "one_time": "مرة واحدة",
+      "free": "مجاني",
+      "custom": "مخصص"
+    }
   }
 }

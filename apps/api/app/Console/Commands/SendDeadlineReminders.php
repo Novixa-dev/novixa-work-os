@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Notification;
 use App\Models\Task;
+use App\Support\Notify;
 use Illuminate\Console\Command;
-use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Scheduled hourly. Notifies assignees (and project leads) about tasks that are due soon,
@@ -15,7 +14,7 @@ class SendDeadlineReminders extends Command
 {
     protected $signature = 'workos:deadline-reminders {--days=2 : Warn this many days before the deadline}';
 
-    protected $description = 'Send due-soon / overdue task notifications';
+    protected $description = 'Send due-soon / overdue task notifications and emails';
 
     public function handle(): int
     {
@@ -36,38 +35,33 @@ class SendDeadlineReminders extends Command
             $recipients = collect([$task->assignee, $task->project?->lead])
                 ->filter(fn ($u) => $u && $u->is_active)->unique('id');
 
-            foreach ($recipients as $user) {
-                if ($daysLeft < 0) {
-                    $kind = 'task.overdue';
-                    $key = "overdue:{$task->id}:{$today->toDateString()}"; // once per day
-                    $ar = 'متأخرة منذ '.abs($daysLeft)." يوم: {$task->code} {$task->title_ar}";
-                    $en = 'Overdue by '.abs($daysLeft)." day(s): {$task->code}";
-                } elseif ($daysLeft === 0) {
-                    $kind = 'task.due_today';
-                    $key = "due_today:{$task->id}";
-                    $ar = "موعد تسليمها اليوم: {$task->code} {$task->title_ar}";
-                    $en = "Due today: {$task->code}";
-                } else {
-                    $kind = 'task.due_soon';
-                    $key = "due_soon:{$task->id}";
-                    $ar = "تقترب من الموعد ($daysLeft يوم): {$task->code} {$task->title_ar}";
-                    $en = "Due in {$daysLeft} day(s): {$task->code}";
-                }
-
-                try {
-                    Notification::create([
-                        'user_id' => $user->id,
-                        'type' => $kind,
-                        'title_ar' => $ar,
-                        'title_en' => $en,
-                        'link' => "/tasks?code={$task->code}",
-                        'dedupe_key' => $key,
-                    ]);
-                    $sent++;
-                } catch (UniqueConstraintViolationException) {
-                    // already notified for this key
-                }
+            if ($daysLeft < 0) {
+                $kind = 'task.overdue';
+                $key = "overdue:{$task->id}:{$today->toDateString()}"; // once per day
+                $ar = 'متأخرة منذ '.abs($daysLeft)." يوم: {$task->code} {$task->title_ar}";
+                $en = 'Overdue by '.abs($daysLeft)." day(s): {$task->code}";
+            } elseif ($daysLeft === 0) {
+                $kind = 'task.due_today';
+                $key = "due_today:{$task->id}";
+                $ar = "موعد تسليمها اليوم: {$task->code} {$task->title_ar}";
+                $en = "Due today: {$task->code}";
+            } else {
+                $kind = 'task.due_soon';
+                $key = "due_soon:{$task->id}";
+                $ar = "تقترب من الموعد ($daysLeft يوم): {$task->code} {$task->title_ar}";
+                $en = "Due in {$daysLeft} day(s): {$task->code}";
             }
+
+            $sent += Notify::send(
+                $recipients,
+                $kind,
+                $ar,
+                $en,
+                "/tasks?code={$task->code}",
+                dedupeKey: $key,
+                bodyAr: $task->title_ar,
+                bodyEn: $task->title_en ?: $task->title_ar,
+            );
         }
 
         $this->info("Reminders sent: {$sent}");

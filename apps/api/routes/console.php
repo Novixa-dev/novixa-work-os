@@ -9,5 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('workos:deadline-reminders')->hourly()->withoutOverlapping();
+Schedule::command('workos:account-reminders')->hourly()->withoutOverlapping();
 Schedule::command('workos:sync-schedule')->hourly()->withoutOverlapping();
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

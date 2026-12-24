@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Client;
+use App\Models\CompanyAccount;
 use App\Models\Opportunity;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Modules\CompanyVault\Policies\CompanyAccountPolicy;
 use App\Modules\CRM\Policies\ClientPolicy;
 use App\Modules\CRM\Policies\OpportunityPolicy;
 use App\Modules\Identity\Policies\UserPolicy;
@@ -46,5 +48,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Product::class, ProductPolicy::class);
         Gate::policy(Client::class, ClientPolicy::class);
         Gate::policy(Opportunity::class, OpportunityPolicy::class);
+        Gate::policy(CompanyAccount::class, CompanyAccountPolicy::class);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\CompanyVault\Controllers\CompanyAccountController;
 use App\Modules\CRM\Controllers\ClientController;
 use App\Modules\CRM\Controllers\ClientInteractionController;
 use App\Modules\CRM\Controllers\OpportunityController;
@@ -130,6 +131,11 @@ Route::prefix('v1')->group(function () {
         Route::put('knowledge/{page}', [KnowledgeController::class, 'update']);
         Route::delete('knowledge/{page}', [KnowledgeController::class, 'destroy']);
 
+        // Company Vault (Social Media, Servers, SSH Keys, Emails, Plans & Reminders)
+        Route::apiResource('company-accounts', CompanyAccountController::class)->parameters(['company-accounts' => 'account']);
+        Route::post('company-accounts/{account}/reveal', [CompanyAccountController::class, 'reveal'])->middleware('throttle:30,1');
+        Route::patch('company-accounts/{account}/pin', [CompanyAccountController::class, 'togglePin']);
+
         // Notifications
         Route::get('notifications', [NotificationController::class, 'index']);
         Route::patch('notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
@@ -141,5 +147,7 @@ Route::prefix('v1')->group(function () {
         Route::get('settings/work-rules', [SettingsController::class, 'workRules']);
         Route::put('settings/work-rules', [SettingsController::class, 'updateWorkRules']);
         Route::put('settings/workspace', [SettingsController::class, 'updateWorkspaceInfo']);
+        Route::get('settings/mail-status', [SettingsController::class, 'mailStatus']);
+        Route::post('settings/test-email', [SettingsController::class, 'sendTestEmail'])->middleware('throttle:10,1');
     });
 });

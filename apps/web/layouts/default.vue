@@ -55,6 +55,7 @@ const titleKeys: Record<string, string> = {
   '/products': 'nav.products',
   '/crm': 'nav.crm',
   '/knowledge': 'nav.knowledge',
+  '/vault': 'nav.vault',
   '/settings': 'nav.settings',
 }
 watchEffect(() => {

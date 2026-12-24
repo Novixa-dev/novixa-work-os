@@ -4,11 +4,12 @@ namespace App\Modules\CRM\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
-use App\Models\Notification;
 use App\Models\Opportunity;
 use App\Models\Project;
+use App\Models\User;
 use App\Modules\CRM\Resources\OpportunityResource;
 use App\Modules\Projects\Resources\ProjectResource;
+use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -132,16 +133,17 @@ class OpportunityController extends Controller
         $opportunity->save();
 
         if ($opportunity->stage === 'won' && $prevStage !== 'won') {
-            // Trigger deal won notification to owner/managers
-            Notification::create([
-                'user_id' => $opportunity->owner_id ?? auth()->id(),
-                'type' => 'deal.won',
-                'title_ar' => "صفقة رابحة جديدة! 🎉 {$opportunity->title_ar}",
-                'title_en' => "Deal Won! 🎉 {$opportunity->title_ar}",
-                'body_ar' => "تم إغلاق الصفقة بنجاح بقيمة {$opportunity->estimated_value} {$opportunity->currency}",
-                'body_en' => "Opportunity won for {$opportunity->estimated_value} {$opportunity->currency}",
-                'link' => '/crm/opportunities',
-            ]);
+            $owner = $opportunity->owner_id ? User::find($opportunity->owner_id) : $request->user();
+            $admins = User::query()->whereIn('role', ['owner', 'admin'])->get();
+            Notify::send(
+                $admins->push($owner)->filter(),
+                'deal.won',
+                "صفقة رابحة جديدة! 🎉 {$opportunity->title_ar}",
+                "Deal Won! 🎉 {$opportunity->title_ar}",
+                '/crm/opportunities',
+                bodyAr: "تم إغلاق الصفقة بنجاح بقيمة {$opportunity->estimated_value} {$opportunity->currency}",
+                bodyEn: "Opportunity won for {$opportunity->estimated_value} {$opportunity->currency}",
+            );
         }
 
         AuditLog::log('opportunity.stage_changed', $opportunity, [

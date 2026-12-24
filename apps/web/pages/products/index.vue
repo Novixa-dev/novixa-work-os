@@ -442,13 +442,13 @@ onMounted(async () => {
             <UiInput
               v-model="productForm.name_ar"
               :label="locale === 'ar' ? 'اسم المنتج (بالعربية)' : 'Product Name (Arabic)'"
-              placeholder="مثال: نوفيكسا عقار"
+              :placeholder="locale === 'ar' ? 'مثال: نوفيكسا عقار' : 'e.g. Novixa Aqar'"
               required
             />
           </div>
           <UiInput
             v-model="productForm.slug"
-            label="Slug / الرمز"
+            :label="locale === 'ar' ? 'الرمز التعريفي (Slug)' : 'Slug'"
             placeholder="novixa-aqar"
             required
           />
@@ -465,7 +465,7 @@ onMounted(async () => {
           <UiInput
             v-model="productForm.tagline_ar"
             :label="locale === 'ar' ? 'الشعار التسويقي (بالعربية)' : 'Tagline (Arabic)'"
-            placeholder="منصة التسويق وإدارة العقارات المتكاملة"
+            :placeholder="locale === 'ar' ? 'منصة التسويق وإدارة العقارات المتكاملة' : 'Arabic marketing tagline'"
           />
           <UiInput
             v-model="productForm.tagline_en"
@@ -479,11 +479,11 @@ onMounted(async () => {
             v-model="productForm.lifecycle_status"
             :label="t('products.lifecycle')"
             :options="[
-              { value: 'ideation', label: 'تخطيط وفكرة (Ideation)' },
-              { value: 'in_development', label: 'قيد التطوير (In Development)' },
-              { value: 'beta', label: 'إطلاق تجريبي (Beta)' },
-              { value: 'active', label: 'نشط في السوق (Active)' },
-              { value: 'sunset', label: 'متقاعد (Sunset)' }
+              { value: 'ideation', label: locale === 'ar' ? 'فكرة وتخطيط' : 'Ideation' },
+              { value: 'in_development', label: locale === 'ar' ? 'قيد التطوير' : 'In Development' },
+              { value: 'beta', label: locale === 'ar' ? 'إطلاق تجريبي (بيتا)' : 'Beta' },
+              { value: 'active', label: locale === 'ar' ? 'نشط في السوق' : 'Active' },
+              { value: 'sunset', label: locale === 'ar' ? 'متقاعد' : 'Sunset' }
             ]"
           />
           <UiSelect

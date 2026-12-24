@@ -5,9 +5,11 @@ namespace App\Modules\Projects\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Models\User;
 use App\Modules\Projects\Requests\ProjectStoreRequest;
 use App\Modules\Projects\Resources\ProjectResource;
 use App\Support\Like;
+use App\Support\Notify;
 use App\Support\Pagination;
 use App\Support\PriorityOrder;
 use Illuminate\Http\JsonResponse;
@@ -109,6 +111,18 @@ class ProjectController extends Controller
 
         $project->load(self::HUB_RELATIONS);
 
+        $actor = $request->user();
+        $recipients = $project->members->push($project->lead)->filter(fn (?User $u) => $u !== null && $u->id !== $actor->id);
+        Notify::send(
+            $recipients,
+            'project.member_added',
+            "تمت إضافتك إلى مشروع: {$project->name_ar}",
+            "You were added to project: {$project->name_en}",
+            "/projects/{$project->id}",
+            bodyAr: "أضافك {$actor->name} إلى المشروع ({$project->code}).",
+            bodyEn: "{$actor->name} added you to project ({$project->code}).",
+        );
+
         return response()->json([
             'message' => 'تم إنشاء المشروع بنجاح / Project created successfully',
             'project' => new ProjectResource($project),
@@ -122,6 +136,9 @@ class ProjectController extends Controller
         $validated = $request->validated();
         $memberIds = $validated['member_ids'] ?? null;
         unset($validated['member_ids']);
+
+        $previousMemberIds = $project->members()->pluck('users.id')->all();
+        $previousLeadId = $project->lead_id;
 
         DB::transaction(function () use ($project, $validated, $memberIds) {
             $project->fill($validated);
@@ -140,6 +157,28 @@ class ProjectController extends Controller
         });
 
         $project->load(self::HUB_RELATIONS);
+
+        $actor = $request->user();
+        $newMemberIds = $memberIds !== null
+            ? array_values(array_diff($project->members->modelKeys(), $previousMemberIds))
+            : [];
+        if ($project->lead_id && $project->lead_id !== $previousLeadId) {
+            $newMemberIds[] = $project->lead_id;
+        }
+        $newMemberIds = array_values(array_unique(array_filter($newMemberIds, fn (int $id) => $id !== $actor->id)));
+
+        if (! empty($newMemberIds)) {
+            $recipients = User::query()->whereKey($newMemberIds)->get();
+            Notify::send(
+                $recipients,
+                'project.member_added',
+                "تمت إضافتك إلى مشروع: {$project->name_ar}",
+                "You were added to project: {$project->name_en}",
+                "/projects/{$project->id}",
+                bodyAr: "قام {$actor->name} بإضافتك إلى المشروع ({$project->code}).",
+                bodyEn: "{$actor->name} added you to project ({$project->code}).",
+            );
+        }
 
         return response()->json([
             'message' => 'تم تحديث بيانات المشروع / Project updated successfully',

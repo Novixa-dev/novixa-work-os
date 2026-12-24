@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\ProjectReport;
 use App\Models\User;
 use App\Modules\Projects\Resources\ReportResource;
+use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -32,6 +33,20 @@ class ProjectReportController extends Controller
         ]);
 
         AuditLog::log('project.report_added', $project, ['report_id' => $report->id, 'type' => $report->type]);
+
+        $actor = $request->user();
+        $lead = $project->lead;
+        if ($lead && $lead->id !== $actor->id) {
+            Notify::send(
+                [$lead],
+                'project.report_added',
+                "تقرير جديد في {$project->name_ar}: {$report->title}",
+                "New report on {$project->code}: {$report->title}",
+                "/projects/{$project->id}?tab=reports",
+                bodyAr: "أضاف {$actor->name} تقريراً/مقترحاً جديداً.",
+                bodyEn: "{$actor->name} submitted a new {$report->type}.",
+            );
+        }
 
         return response()->json([
             'message' => 'تم حفظ التقرير/المقترح بنجاح / Report saved successfully',
