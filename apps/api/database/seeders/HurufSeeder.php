@@ -171,5 +171,32 @@ class HurufSeeder extends Seeder
                 ]
             );
         }
+
+        // 7. Phase 2 Modern Research Tasks (D-048 / ADR-0016)
+        $modernTasks = [
+            ['code' => 'HRF-S08-T06', 'title_ar' => '[S08-T06] واجهة API للباحثين وبروتوكول الحصاد OAI-PMH 2.0 (FR-SEO-05)', 'title_en' => '[S08-T06] Public Read-Only Scholar API & OAI-PMH 2.0 Harvesting Endpoint (HRF-151)', 'description_ar' => 'توفير نقطة /oai-pmh (oai_dc و marc21) لـ WorldCat و BASE و OpenAIRE + واجهة /api/v1/scholar/* مع OpenAPI.', 'priority' => 'medium', 'due_date' => '2027-03-22', 'estimated_hours' => 6],
+            ['code' => 'HRF-S09-T06', 'title_ar' => '[S09-T06] عارض المخطوطات والوثائق فائق الدقة بمعيار IIIF v3.0 (ADR-0016)', 'title_en' => '[S09-T06] IIIF v3.0 High-Resolution Manuscript & Archival Deep-Zoom Viewer (HRF-163)', 'description_ar' => 'توليد شرائح Level 0 على R2 مع OpenSeadragon للتكبير الفائق والنسخ الموازي و W3C Web Annotations.', 'priority' => 'high', 'due_date' => '2027-04-05', 'estimated_hours' => 8],
+            ['code' => 'HRF-S09-T07', 'title_ar' => '[S09-T07] شبكة المعرفة والتراجم التفاعلية + استخراج الكيانات بالذكاء الاصطناعي (FR-EXP-05)', 'title_en' => '[S09-T07] Interactive Heritage Knowledge Graph Lite & AI NER Entity Linking (HRF-164)', 'description_ar' => 'استخراج علاقات الأعلام والأماكن والحقب والشيوخ والتلاميذ عبر AiGateway وعرضها كشبكة تفاعلية.', 'priority' => 'medium', 'due_date' => '2027-04-05', 'estimated_hours' => 6],
+            ['code' => 'HRF-S10-T07', 'title_ar' => '[S10-T07] الملفات البحثية التشاركية مع تصدير المراجع تلقائياً (FR-USR-09)', 'title_en' => '[S10-T07] Shareable Annotated Research Dossiers with Multi-Format Export (HRF-183)', 'description_ar' => 'تجميع الاقتباسات والتظليلات والملاحظات من عدة كتب وتصديرها (Markdown, DOCX, BibTeX, CSL-JSON) مع مشاركة خاصة.', 'priority' => 'medium', 'due_date' => '2027-04-19', 'estimated_hours' => 6],
+            ['code' => 'HRF-S10-T08', 'title_ar' => '[S10-T08] البحث الصوتي العربي والملخصات الصوتية المخزنة مؤقتاً (FR-APP-04)', 'title_en' => '[S10-T08] Arabic Voice Search & Cached AI Audio Research Briefings (HRF-184)', 'description_ar' => 'البحث الصوتي بالعربية + مشغل صوتي ميسّر (WCAG 2.2 AA) للملخصات الصوتية المخزنة في R2.', 'priority' => 'medium', 'due_date' => '2027-04-19', 'estimated_hours' => 4],
+        ];
+
+        foreach ($modernTasks as $t) {
+            Task::updateOrCreate(
+                ['code' => $t['code']],
+                [
+                    'project_id' => $project->id,
+                    'title_ar' => $t['title_ar'],
+                    'title_en' => $t['title_en'],
+                    'description_ar' => $t['description_ar'],
+                    'status' => 'backlog',
+                    'priority' => $t['priority'],
+                    'due_date' => $t['due_date'],
+                    'estimated_hours' => $t['estimated_hours'],
+                    'product_id' => $product->id,
+                    'reporter_id' => $owner->id,
+                ]
+            );
+        }
     }
 }
