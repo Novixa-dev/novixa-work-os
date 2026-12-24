@@ -126,4 +126,28 @@ class EmailNotificationsTest extends TestCase
 
         Mail::assertSent(WorkOsNotificationMail::class, fn ($m) => $m->hasTo('qa@novixa.dev') && $m->type === 'system.test_email');
     }
+
+    public function test_all_email_templates_render_cleanly_in_arabic_and_english(): void
+    {
+        $arUser = User::factory()->make(['name' => 'أحمد', 'email' => 'ahmed@novixa.dev', 'role' => 'admin', 'locale' => 'ar']);
+        $enUser = User::factory()->make(['name' => 'Omar', 'email' => 'omar@novixa.dev', 'role' => 'member', 'locale' => 'en']);
+
+        $invAr = (new TeamInvitationMail($arUser, 'Temp#1234', 'Admin'))->render();
+        $invEn = (new TeamInvitationMail($enUser, null, 'Admin'))->render();
+
+        $this->assertStringContainsString('dir="rtl"', $invAr);
+        $this->assertStringContainsString('Temp#1234', $invAr);
+        $this->assertStringContainsString('dir="ltr"', $invEn);
+
+        $types = ['task.assigned', 'task.overdue', 'vault.expiring_soon', 'project.member_added', 'deal.won', 'system.test_email'];
+        foreach ($types as $type) {
+            $htmlAr = (new WorkOsNotificationMail($arUser, $type, 'عنوان عربي', 'English Title', 'تفاصيل', 'Details', '/vault'))->render();
+            $htmlEn = (new WorkOsNotificationMail($enUser, $type, 'عنوان عربي', 'English Title', 'تفاصيل', 'Details', '/vault'))->render();
+
+            $this->assertStringContainsString('dir="rtl"', $htmlAr);
+            $this->assertStringContainsString('عنوان عربي', $htmlAr);
+            $this->assertStringContainsString('dir="ltr"', $htmlEn);
+            $this->assertStringContainsString('English Title', $htmlEn);
+        }
+    }
 }

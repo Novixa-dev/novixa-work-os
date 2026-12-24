@@ -10,7 +10,6 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Symfony\Component\Mime\Email;
 
 class WorkOsNotificationMail extends Mailable implements ShouldQueue
 {
@@ -50,73 +49,80 @@ class WorkOsNotificationMail extends Mailable implements ShouldQueue
         }
 
         $targetPath = $this->link ? '/'.ltrim($this->link, '/') : '/dashboard';
-        $rawActionUrl = $baseUrl.$basePath.$targetPath;
-        $actionUrl = e($rawActionUrl);
+        $actionUrl = $baseUrl.$basePath.$targetPath;
 
         $isArabic = ($this->recipient->locale ?? 'ar') === 'ar';
-        $dir = $isArabic ? 'rtl' : 'ltr';
-        $lang = $isArabic ? 'ar' : 'en';
-
-        $name = e($this->recipient->name);
-        $primaryTitle = e($isArabic ? $this->titleAr : ($this->titleEn ?: $this->titleAr));
-        $secondaryTitle = e($isArabic ? $this->titleEn : $this->titleAr);
-
+        $primaryTitle = $isArabic ? $this->titleAr : ($this->titleEn ?: $this->titleAr);
+        $secondaryTitle = $isArabic ? $this->titleEn : $this->titleAr;
         $primaryBody = $isArabic ? $this->bodyAr : ($this->bodyEn ?: $this->bodyAr);
         $secondaryBody = $isArabic ? $this->bodyEn : $this->bodyAr;
+        $ctaLabel = $isArabic ? 'عرض التفاصيل في المنظومة' : 'Open in Novixa WorkOS';
 
-        $bodyHtml = $primaryBody
-            ? '<p style="margin:0 0 10px;font-size:15px;line-height:1.7;color:#1e293b;">'.nl2br(e($primaryBody)).'</p>'
-            : '';
-        $secondaryBodyHtml = ($secondaryBody && $secondaryBody !== $primaryBody)
-            ? '<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#64748b;">'.nl2br(e($secondaryBody)).'</p>'
-            : '';
+        $theme = $this->themeForType($this->type, $isArabic);
 
-        $greeting = $isArabic ? "مرحباً {$name}،" : "Hello {$name},";
-        $ctaLabel = $isArabic ? 'عرض في المنظومة' : 'Open in Novixa WorkOS';
-        $footerNote = $isArabic
-            ? 'تم إرسال هذا التنبيه تلقائياً من منظومة Novixa WorkOS.'
-            : 'This notification was sent automatically by Novixa WorkOS.';
+        return new Content(
+            view: 'emails.workos-notification',
+            text: 'emails.workos-notification-text',
+            with: [
+                'isArabic' => $isArabic,
+                'dir' => $isArabic ? 'rtl' : 'ltr',
+                'lang' => $isArabic ? 'ar' : 'en',
+                'preheader' => $primaryBody ? mb_strimwidth($primaryBody, 0, 120, '...') : $primaryTitle,
+                'recipient' => $this->recipient,
+                'primaryTitle' => $primaryTitle,
+                'secondaryTitle' => $secondaryTitle,
+                'primaryBody' => $primaryBody,
+                'secondaryBody' => $secondaryBody,
+                'actionUrl' => $actionUrl,
+                'ctaLabel' => $ctaLabel,
+                'accentColor' => $theme['accent'],
+                'badgeBg' => $theme['badgeBg'],
+                'badgeText' => $theme['badgeText'],
+                'badgeLabel' => $theme['label'],
+            ],
+        );
+    }
 
-        $html = <<<HTML
-<!DOCTYPE html>
-<html dir="{$dir}" lang="{$lang}">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="margin:0;padding:24px;background:#f8fafc;font-family:Tahoma,Arial,sans-serif;color:#0f172a;">
-  <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;padding:32px;border:1px solid #e2e8f0;">
-    <div style="margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #f1f5f9;">
-      <span style="display:inline-block;background:#2563eb;color:#ffffff;font-weight:bold;padding:6px 12px;border-radius:8px;font-size:13px;">Novixa WorkOS</span>
-    </div>
-    <p style="margin:0 0 12px;font-size:14px;color:#475569;">{$greeting}</p>
-    <h2 style="margin:0 0 8px;font-size:19px;line-height:1.45;color:#0f172a;">{$primaryTitle}</h2>
-    <p style="margin:0 0 16px;font-size:13px;color:#64748b;">{$secondaryTitle}</p>
-    {$bodyHtml}
-    {$secondaryBodyHtml}
-    <div style="margin-top:22px;">
-      <a href="{$actionUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:bold;font-size:14px;">{$ctaLabel}</a>
-    </div>
-    <hr style="margin:26px 0 14px;border:none;border-top:1px solid #e2e8f0;">
-    <p style="margin:0;font-size:12px;color:#64748b;">{$footerNote}</p>
-  </div>
-</body>
-</html>
-HTML;
-
-        $plainTitle = $isArabic ? $this->titleAr : ($this->titleEn ?: $this->titleAr);
-        $plainText = trim(implode("\n\n", array_filter([
-            $isArabic ? "مرحباً {$this->recipient->name}،" : "Hello {$this->recipient->name},",
-            $plainTitle,
-            $primaryBody,
-            "{$ctaLabel}: {$rawActionUrl}",
-            $footerNote,
-        ])));
-
-        $this->withSymfonyMessage(function (Email $message) use ($plainText): void {
-            $message->text($plainText);
-        });
-
-        return new Content(htmlString: $html);
+    /** @return array{accent: string, badgeBg: string, badgeText: string, label: string} */
+    private function themeForType(string $type, bool $isArabic): array
+    {
+        return match (true) {
+            in_array($type, ['task.overdue', 'vault.expired', 'finance.payment_overdue'], true) => [
+                'accent' => '#E11D48',
+                'badgeBg' => '#4C0519',
+                'badgeText' => '#FDA4AF',
+                'label' => $isArabic ? 'تنبيه عاجل' : 'URGENT ALERT',
+            ],
+            in_array($type, ['task.due_today', 'task.due_soon', 'vault.expiring_soon', 'vault.expires_today', 'vault.reminder', 'finance.payment_due'], true) => [
+                'accent' => '#D97706',
+                'badgeBg' => '#451A03',
+                'badgeText' => '#FCD34D',
+                'label' => $isArabic ? 'تذكير وموعد' : 'REMINDER',
+            ],
+            $type === 'deal.won' => [
+                'accent' => '#059669',
+                'badgeBg' => '#022C22',
+                'badgeText' => '#6EE7B7',
+                'label' => $isArabic ? 'صفقة رابحة' : 'DEAL WON',
+            ],
+            str_starts_with($type, 'project.') || str_starts_with($type, 'sprint.') => [
+                'accent' => '#0D9488',
+                'badgeBg' => '#042F2E',
+                'badgeText' => '#5EEAD4',
+                'label' => $isArabic ? 'المشاريع' : 'PROJECTS',
+            ],
+            str_starts_with($type, 'task.') || $type === 'comment.added' => [
+                'accent' => '#2563EB',
+                'badgeBg' => '#172554',
+                'badgeText' => '#93C5FD',
+                'label' => $isArabic ? 'المهام والتعاون' : 'TASKS',
+            ],
+            default => [
+                'accent' => '#2563EB',
+                'badgeBg' => '#1E293B',
+                'badgeText' => '#CBD5E1',
+                'label' => $isArabic ? 'إشعار المنظومة' : 'WORKOS UPDATE',
+            ],
+        };
     }
 }
