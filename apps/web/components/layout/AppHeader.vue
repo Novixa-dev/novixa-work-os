@@ -80,11 +80,10 @@
         <Bell class="w-[18px] h-[18px]" aria-hidden="true" />
         <span
           v-if="(unreadCount ?? 0) > 0"
-          class="absolute top-2 end-2 flex h-2 w-2"
+          class="absolute -top-0.5 -end-0.5 min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center rounded-full bg-rose-500 text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-white dark:ring-[#070B14]"
           aria-hidden="true"
         >
-          <span class="absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-60 animate-ping" />
-          <span class="relative inline-flex h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#070B14]" />
+          {{ (unreadCount ?? 0) > 9 ? '9+' : unreadCount }}
         </span>
       </button>
 

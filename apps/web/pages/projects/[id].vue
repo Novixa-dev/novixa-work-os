@@ -52,6 +52,7 @@ async function onTabKey(event: KeyboardEvent, index: number) {
   document.getElementById(`tab-${id}`)?.focus()
 }
 
+useLiveSync(['projects', 'tasks', 'finance'], () => { void hub.refresh() }, { pollMs: 30_000 })
 onMounted(hub.load)
 </script>
 

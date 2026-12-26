@@ -424,6 +424,7 @@ function channelMeta(channel: string) {
   return { label: locale.value === 'ar' ? c.ar : c.en, icon: c.icon, iconClass: c.iconClass }
 }
 
+useLiveSync('clients', fetchData, { pollMs: 45_000 })
 onMounted(fetchData)
 </script>
 

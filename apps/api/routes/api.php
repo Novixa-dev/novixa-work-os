@@ -34,6 +34,9 @@ Route::prefix('v1')->group(function () {
 
     // Public / Unauthenticated
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
+    Route::post('auth/verify-password-token', [AuthController::class, 'verifyPasswordToken'])->middleware('throttle:20,1');
+    Route::post('auth/complete-password', [AuthController::class, 'completePassword'])->middleware('throttle:10,1');
     Route::get('settings/workspace', [SettingsController::class, 'getWorkspaceInfo']);
 
     // Protected API routes

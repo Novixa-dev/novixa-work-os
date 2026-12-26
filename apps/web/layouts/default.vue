@@ -17,7 +17,7 @@
       />
 
       <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8 max-w-[1440px] w-full mx-auto">
-        <div :key="refreshKey" class="animate-fade-in">
+        <div class="animate-fade-in">
           <slot />
         </div>
       </main>
@@ -25,7 +25,7 @@
 
     <!-- Modals & Drawers -->
     <CommandPalette v-model="searchOpen" />
-    <NotificationsDrawer v-model="notificationsOpen" @updated="fetchNotificationCount" />
+    <NotificationsDrawer v-model="notificationsOpen" />
     <QuickCreateModal v-model="quickCreateOpen" @created="handleQuickCreated" />
   </div>
 </template>
@@ -37,12 +37,15 @@ import CommandPalette from '~/components/layout/CommandPalette.vue'
 import NotificationsDrawer from '~/components/layout/NotificationsDrawer.vue'
 import QuickCreateModal from '~/components/layout/QuickCreateModal.vue'
 
-const { initLocale } = useI18n()
+const { initLocale, t } = useI18n()
 const { initTheme } = useTheme()
-const api = useApi()
-const refreshKey = ref(0)
 const route = useRoute()
-const { t } = useI18n()
+const {
+  unreadCount: unreadNotificationsCount,
+  startPolling,
+  stopPolling,
+  nudgeRefresh,
+} = useNotifications()
 
 // Keep the browser tab / history titles meaningful per page (also read by screen readers).
 const titleKeys: Record<string, string> = {
@@ -67,22 +70,25 @@ const mobileOpen = ref(false)
 const searchOpen = ref(false)
 const quickCreateOpen = ref(false)
 const notificationsOpen = ref(false)
-const unreadNotificationsCount = ref(0)
 
-onMounted(async () => {
+onMounted(() => {
   initLocale()
   initTheme()
-
-  fetchNotificationCount()
+  startPolling(15_000)
 
   // Global Keyboard Shortcuts (Cmd+K / Ctrl+K, C for create)
   window.addEventListener('keydown', handleGlobalKeydown)
 })
 
 onUnmounted(() => {
+  stopPolling()
   if (import.meta.client) {
     window.removeEventListener('keydown', handleGlobalKeydown)
   }
+})
+
+watch(() => route.fullPath, () => {
+  nudgeRefresh(200)
 })
 
 function handleGlobalKeydown(e: KeyboardEvent) {
@@ -101,16 +107,13 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   }
 }
 
-async function fetchNotificationCount() {
-  try {
-    const res = await api.get<{ unread_count: number }>('/notifications', { silent: true })
-    unreadNotificationsCount.value = res.unread_count || 0
-  } catch (e) {}
-}
-
-function handleQuickCreated() {
-  // Remount the current page so it refetches its data (no full browser reload).
-  refreshKey.value++
-  fetchNotificationCount()
+function handleQuickCreated(entityType: string) {
+  const scopeMap: Record<string, SyncScope[]> = {
+    task: ['tasks', 'projects', 'dashboard'],
+    project: ['projects', 'dashboard'],
+    client: ['clients', 'dashboard'],
+  }
+  emitSync(scopeMap[entityType] ?? ['all'])
+  nudgeRefresh(300)
 }
 </script>

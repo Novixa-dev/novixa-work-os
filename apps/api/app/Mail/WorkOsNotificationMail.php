@@ -9,7 +9,9 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Str;
 
 class WorkOsNotificationMail extends Mailable implements ShouldQueue
 {
@@ -33,11 +35,28 @@ class WorkOsNotificationMail extends Mailable implements ShouldQueue
         $subject = $isArabic
             ? "{$this->titleAr} — Novixa WorkOS"
             : "{$this->titleEn} — Novixa WorkOS";
+        $replyAddress = (string) config('mail.reply_to.address', 'info@novixa.dev');
+        $replyName = (string) config('mail.reply_to.name', 'Novixa');
 
         return new Envelope(
             subject: $subject,
-            replyTo: [new Address('info@novixa.dev', 'Novixa')],
+            replyTo: $replyAddress !== '' ? [new Address($replyAddress, $replyName)] : [],
         );
+    }
+
+    public function headers(): Headers
+    {
+        $replyAddress = (string) config('mail.reply_to.address', 'info@novixa.dev');
+        $headers = [
+            'Auto-Submitted' => 'auto-generated',
+            'X-Auto-Response-Suppress' => 'OOF, AutoReply',
+            'X-Entity-Ref-ID' => 'workos-notif-'.$this->recipient->id.'-'.Str::uuid()->toString(),
+        ];
+        if ($replyAddress !== '') {
+            $headers['List-Unsubscribe'] = "<mailto:{$replyAddress}?subject=unsubscribe-workos-notifications>";
+        }
+
+        return new Headers(text: $headers);
     }
 
     public function content(): Content

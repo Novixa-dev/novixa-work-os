@@ -27,6 +27,7 @@ const tiles = (total: FinanceOverview['totals'][number]) => [
   { key: 'team_balance', amount: total.team_balance_minor, tone: total.team_balance_minor > 0 ? 'text-amber-700 dark:text-amber-400' : undefined },
 ]
 
+useLiveSync('finance', () => { if (auth.isAdmin.value) load() }, { pollMs: 45_000 })
 onMounted(() => { if (auth.isAdmin.value) load() })
 </script>
 

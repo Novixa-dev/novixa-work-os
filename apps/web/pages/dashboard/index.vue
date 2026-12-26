@@ -403,10 +403,12 @@ onMounted(async () => {
   await loadDashboard()
 })
 
-async function loadDashboard() {
-  loading.value = true
+useLiveSync(['dashboard', 'tasks', 'projects', 'clients'], () => loadDashboard(true), { pollMs: 30_000 })
+
+async function loadDashboard(silent = false) {
+  if (!silent) loading.value = true
   try {
-    const res = await api.get<any>('/dashboard')
+    const res = await api.get<any>('/dashboard', { silent })
     metrics.value = res.metrics || {}
     myDayTasks.value = res.my_day_tasks || []
     overdueTasks.value = res.overdue_tasks || []

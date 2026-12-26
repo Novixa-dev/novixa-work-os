@@ -3,14 +3,19 @@
 namespace App\Modules\Identity\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PasswordResetMail;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Modules\Identity\Requests\LoginRequest;
 use App\Modules\Identity\Resources\UserResource;
+use App\Modules\Identity\Services\PasswordTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -75,6 +80,137 @@ class AuthController extends Controller
             'message' => 'تم تسجيل الدخول بنجاح / Successfully logged in',
             'user' => new UserResource($user),
             'token' => $token,
+        ]);
+    }
+
+    public function forgotPassword(Request $request, PasswordTokenService $tokens): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if ($user && $user->is_active) {
+            $plainToken = $tokens->issue($user, PasswordTokenService::PURPOSE_RESET);
+            $resetUrl = $tokens->buildUrl($user->email, $plainToken, PasswordTokenService::PURPOSE_RESET);
+
+            try {
+                Mail::to($user->email)->send(new PasswordResetMail($user, $resetUrl));
+            } catch (\Throwable $e) {
+                Log::warning('Failed to send password reset email', [
+                    'user_id' => $user->id,
+                    'email' => $user->email,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            AuditLog::log('auth.password_reset_requested', $user, [
+                'ip' => $request->ip(),
+            ], $user->id);
+        }
+
+        // Always return a generic success response to prevent account enumeration.
+        return response()->json([
+            'message' => 'إذا كان البريد الإلكتروني مسجلاً لدينا، فقد أرسلنا رابط إعادة تعيين كلمة المرور / If your email is registered, we have sent a password reset link.',
+        ]);
+    }
+
+    public function verifyPasswordToken(Request $request, PasswordTokenService $tokens): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'token' => ['required', 'string', 'min:16', 'max:255'],
+        ]);
+
+        $result = $tokens->verify($validated['email'], $validated['token']);
+
+        if (! $result['valid']) {
+            $reason = $result['reason'] ?? 'invalid';
+            $message = match ($reason) {
+                'expired' => 'انتهت صلاحية هذا الرابط. يرجى طلب رابط جديد / This link has expired. Please request a new one.',
+                'inactive' => 'هذا الحساب معطل حالياً / This account is currently inactive.',
+                default => 'هذا الرابط غير صالح أو تم استخدامه مسبقاً / This link is invalid or has already been used.',
+            };
+
+            return response()->json([
+                'valid' => false,
+                'reason' => $reason,
+                'message' => $message,
+            ], 422);
+        }
+
+        /** @var User $user */
+        $user = $result['user'];
+
+        return response()->json([
+            'valid' => true,
+            'purpose' => $result['purpose'],
+            'is_first_time' => $result['purpose'] === PasswordTokenService::PURPOSE_SETUP || $user->email_verified_at === null,
+            'user' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
+        ]);
+    }
+
+    public function completePassword(Request $request, PasswordTokenService $tokens): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'token' => ['required', 'string', 'min:16', 'max:255'],
+            'password' => ['required', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
+        ]);
+
+        $result = $tokens->verify($validated['email'], $validated['token']);
+
+        if (! $result['valid']) {
+            $reason = $result['reason'] ?? 'invalid';
+            $message = $reason === 'expired'
+                ? 'انتهت صلاحية هذا الرابط. يرجى طلب رابط جديد / This link has expired. Please request a new one.'
+                : 'هذا الرابط غير صالح أو تم استخدامه مسبقاً / This link is invalid or has already been used.';
+
+            return response()->json([
+                'message' => $message,
+                'reason' => $reason,
+            ], 422);
+        }
+
+        /** @var User $user */
+        $user = $result['user'];
+        $purpose = $result['purpose'] ?? PasswordTokenService::PURPOSE_RESET;
+
+        $authToken = DB::transaction(function () use ($user, $validated, $tokens, $purpose, $request): string {
+            $user->password = Hash::make($validated['password']);
+            if ($user->email_verified_at === null) {
+                $user->email_verified_at = now();
+            }
+            $user->save();
+
+            // Revoke all previous sessions/tokens on password setup/reset
+            $user->tokens()->delete();
+            $tokens->consume($user->email);
+
+            $plainAuthToken = $user->createToken('workos_session')->plainTextToken;
+
+            AuditLog::log(
+                $purpose === PasswordTokenService::PURPOSE_SETUP ? 'auth.account_activated' : 'auth.password_reset',
+                $user,
+                ['ip' => $request->ip()],
+                $user->id,
+            );
+
+            return $plainAuthToken;
+        });
+
+        return response()->json([
+            'message' => $purpose === PasswordTokenService::PURPOSE_SETUP
+                ? 'تم تفعيل حسابك وتعيين كلمة المرور بنجاح / Account activated and password set successfully'
+                : 'تم إعادة تعيين كلمة المرور بنجاح / Password reset successfully',
+            'user' => new UserResource($user),
+            'token' => $authToken,
         ]);
     }
 

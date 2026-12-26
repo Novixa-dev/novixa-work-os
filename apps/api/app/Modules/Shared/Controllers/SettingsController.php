@@ -93,13 +93,24 @@ class SettingsController extends Controller
         $host = (string) config("mail.mailers.{$mailer}.host", '');
         $port = config("mail.mailers.{$mailer}.port");
         $from = (string) config('mail.from.address', '');
+        $replyTo = (string) config('mail.reply_to.address', '');
+        $ehloDomain = (string) config('mail.mailers.smtp.local_domain', '');
+
+        $validFrom = $from !== '' && $from !== 'hello@example.com';
+        $apiMailers = ['resend', 'postmark', 'ses', 'ses-v2', 'mailgun'];
+        $configured = $validFrom && (
+            in_array($mailer, $apiMailers, true)
+            || ($mailer === 'smtp' && $host !== '' && $host !== '127.0.0.1')
+        );
 
         return response()->json([
             'mailer' => $mailer,
             'host' => $host,
             'port' => $port,
             'from_address' => $from,
-            'configured' => $mailer === 'smtp' && $host !== '' && $host !== '127.0.0.1' && $from !== '' && $from !== 'hello@example.com',
+            'reply_to' => $replyTo,
+            'ehlo_domain' => $ehloDomain,
+            'configured' => $configured,
         ]);
     }
 

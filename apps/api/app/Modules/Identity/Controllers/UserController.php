@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Modules\Identity\Requests\UserCreateRequest;
 use App\Modules\Identity\Requests\UserUpdateRequest;
 use App\Modules\Identity\Resources\UserResource;
+use App\Modules\Identity\Services\PasswordTokenService;
 use App\Support\Like;
 use App\Support\Notify;
 use App\Support\Pagination;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
@@ -67,11 +69,11 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(UserCreateRequest $request): JsonResponse
+    public function store(UserCreateRequest $request, PasswordTokenService $tokens): JsonResponse
     {
         $validated = $request->validated();
-        $plainPassword = $validated['password'];
-        $validated['password'] = Hash::make($plainPassword);
+        $rawPassword = ! empty($validated['password']) ? $validated['password'] : Str::random(32);
+        $validated['password'] = Hash::make($rawPassword);
 
         $user = User::create($validated);
 
@@ -91,11 +93,14 @@ class UserController extends Controller
             'link' => '/dashboard',
         ]);
 
+        $plainToken = $tokens->issue($user, PasswordTokenService::PURPOSE_SETUP);
+        $setupUrl = $tokens->buildUrl($user->email, $plainToken, PasswordTokenService::PURPOSE_SETUP);
+
         $emailSent = false;
         try {
             Mail::to($user->email)->send(new TeamInvitationMail(
                 $user,
-                $plainPassword,
+                $setupUrl,
                 $request->user()?->name
             ));
             $emailSent = true;
@@ -108,7 +113,7 @@ class UserController extends Controller
         }
 
         return response()->json([
-            'message' => 'تم إنشاء المستخدم بنجاح / User created successfully',
+            'message' => 'تم إنشاء المستخدم وإرسال رابط التفعيل بنجاح / User created and activation link sent',
             'user' => new UserResource($user),
             'email_sent' => $emailSent,
         ], 201);
@@ -211,16 +216,19 @@ class UserController extends Controller
         ]);
     }
 
-    public function sendInvitation(Request $request, User $user): JsonResponse
+    public function sendInvitation(Request $request, User $user, PasswordTokenService $tokens): JsonResponse
     {
         $this->authorize('update', $user);
+
+        $plainToken = $tokens->issue($user, PasswordTokenService::PURPOSE_SETUP);
+        $setupUrl = $tokens->buildUrl($user->email, $plainToken, PasswordTokenService::PURPOSE_SETUP);
 
         $emailSent = false;
         $mailError = null;
         try {
             Mail::to($user->email)->send(new TeamInvitationMail(
                 $user,
-                null,
+                $setupUrl,
                 $request->user()?->name
             ));
             $emailSent = true;

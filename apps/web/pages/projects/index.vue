@@ -176,6 +176,7 @@ async function arrange(project: Project, key: string, orderedIds: number[]) {
   }
 }
 
+useLiveSync('projects', fetchProjects, { pollMs: 45_000 })
 onMounted(fetchProjects)
 </script>
 

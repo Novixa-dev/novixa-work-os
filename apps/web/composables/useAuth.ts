@@ -57,23 +57,25 @@ export function useAuth() {
     isAuthLoaded.value = true
   }
 
-  async function login(email: string, password: string):Promise<AuthUser> {
-    const res = await api.post<{ user: AuthUser; token: string }>('/auth/login', { email, password }, { silent: true })
-
-    currentUser.value = res.user
+  function establishSession(user: AuthUser, token: string): AuthUser {
+    currentUser.value = user
     if (import.meta.client) {
-      localStorage.setItem('novixa_token', res.token)
-      localStorage.setItem('novixa_user', JSON.stringify(res.user))
+      localStorage.setItem('novixa_token', token)
+      localStorage.setItem('novixa_user', JSON.stringify(user))
 
-      if (res.user.locale) {
-        setLocale(res.user.locale)
+      if (user.locale) {
+        setLocale(user.locale)
       }
-      if (res.user.theme) {
-        setTheme(res.user.theme)
+      if (user.theme) {
+        setTheme(user.theme)
       }
     }
+    return user
+  }
 
-    return res.user
+  async function login(email: string, password: string): Promise<AuthUser> {
+    const res = await api.post<{ user: AuthUser; token: string }>('/auth/login', { email, password }, { silent: true })
+    return establishSession(res.user, res.token)
   }
 
   async function fetchUser(): Promise<AuthUser | null> {
@@ -92,6 +94,7 @@ export function useAuth() {
       // Ignore network failure on logout
     } finally {
       currentUser.value = null
+      useNotifications().reset()
       if (import.meta.client) {
         localStorage.removeItem('novixa_token')
         localStorage.removeItem('novixa_user')
@@ -119,6 +122,7 @@ export function useAuth() {
     isManager,
     isGuest,
     initAuth,
+    establishSession,
     login,
     logout,
     fetchUser,

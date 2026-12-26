@@ -818,5 +818,6 @@ async function deleteItem(item: CompanyAccountItem) {
   }
 }
 
+useLiveSync('vault', fetchAccounts, { pollMs: 60_000 })
 onMounted(fetchAccounts)
 </script>

@@ -141,18 +141,11 @@ async function toggleUserActive(u: any) {
   }
 }
 
-/** A one-off password the admin hands over; ambiguous characters are left out. */
-function randomPassword(): string {
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
-  const bytes = crypto.getRandomValues(new Uint32Array(14))
-  return `${[...bytes].map((n) => alphabet[n % alphabet.length]).join('')}!7`
-}
-
 function openAddUser() {
   newUserForm.value = {
     name: '',
     email: '',
-    password: randomPassword(),
+    password: '',
     role: 'member',
     phone: '',
     job_title_ar: '',
@@ -163,14 +156,21 @@ function openAddUser() {
 }
 
 async function handleAddUser() {
-  if (!newUserForm.value.name || !newUserForm.value.email || !newUserForm.value.password) {
+  if (!newUserForm.value.name || !newUserForm.value.email) {
     userFormError.value = locale.value === 'ar' ? 'يرجى إكمال الحقول الإلزامية' : 'Please complete required fields'
     return
   }
   submittingUser.value = true
   userFormError.value = ''
   try {
-    await api.post('/users', newUserForm.value)
+    const payload = {
+      name: newUserForm.value.name,
+      email: newUserForm.value.email,
+      role: newUserForm.value.role,
+      phone: newUserForm.value.phone || undefined,
+      job_title: newUserForm.value.job_title_ar || newUserForm.value.job_title_en || undefined,
+    }
+    await api.post('/users', payload)
     showAddUserModal.value = false
     await loadTeam()
   } catch (err: any) {
@@ -713,25 +713,21 @@ onMounted(async () => {
           required
         />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <UiInput
-            v-model="newUserForm.password"
-            type="text"
-            dir="ltr"
-            autocomplete="off"
-            :label="locale === 'ar' ? 'كلمة المرور المؤقتة' : 'Temporary Password'"
-            required
-          />
-          <UiSelect
-            v-model="newUserForm.role"
-            :label="locale === 'ar' ? 'الدور والصلاحية' : 'Role'"
-            :options="[
-              { value: 'admin', label: t('roles.admin') },
-              { value: 'manager', label: t('roles.manager') },
-              { value: 'member', label: t('roles.member') },
-              { value: 'guest', label: t('roles.guest') }
-            ]"
-          />
+        <UiSelect
+          v-model="newUserForm.role"
+          :label="locale === 'ar' ? 'الدور والصلاحية' : 'Role'"
+          :options="[
+            { value: 'admin', label: t('roles.admin') },
+            { value: 'manager', label: t('roles.manager') },
+            { value: 'member', label: t('roles.member') },
+            { value: 'guest', label: t('roles.guest') }
+          ]"
+        />
+
+        <div class="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/50 text-blue-800 dark:text-blue-200 text-xs leading-relaxed">
+          {{ locale === 'ar'
+            ? 'سيتم إرسال رابط تفعيل مشفّر وآمن تلقائياً إلى بريد العضو ليقوم بتعيين كلمة المرور الخاصة به عند أول دخول (بدون إرسال كلمات مرور عبر البريد).'
+            : 'A secure encrypted activation link will be emailed automatically so the member can set their own password on first visit (passwords are never emailed).' }}
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

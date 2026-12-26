@@ -43,6 +43,8 @@ async function change(request: Promise<unknown>) {
   }
 }
 
+useLiveSync('tasks', load, { pollMs: 30_000 })
+
 onMounted(async () => {
   load()
   if (auth.isGuest.value) return

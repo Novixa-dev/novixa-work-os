@@ -91,6 +91,8 @@
 </template>
 
 <script setup lang="ts">
+import type { NotificationItem } from '~/composables/useNotifications'
+
 const props = defineProps<{
   modelValue: boolean
 }>()
@@ -102,55 +104,38 @@ const emit = defineEmits<{
 
 const { t, isRtl } = useI18n()
 const { dateTime } = useLocalized()
-const api = useApi()
 const router = useRouter()
-
-const loading = ref(false)
-const items = ref<any[]>([])
-const unreadCount = ref(0)
+const {
+  items,
+  unreadCount,
+  loading,
+  initialized,
+  fetchNotifications,
+  markAsRead,
+  markAllRead: markAllNotificationsRead,
+} = useNotifications()
 
 watch(() => props.modelValue, (isOpen) => {
   if (isOpen) {
-    fetchNotifications()
+    void fetchNotifications({ showLoader: !initialized.value, notifyNew: false })
   }
 })
 
-async function fetchNotifications() {
-  loading.value = true
-  try {
-    const res = await api.get<{ unread_count: number; data: any[] }>('/notifications')
-    items.value = res.data || []
-    unreadCount.value = res.unread_count || 0
-  } catch (e) {
-    // Ignore error
-  } finally {
-    loading.value = false
-  }
-}
-
-async function handleClick(item: any) {
+async function handleClick(item: NotificationItem) {
   if (!item.is_read) {
-    try {
-      await api.patch(`/notifications/${item.id}/read`)
-      item.is_read = true
-      unreadCount.value = Math.max(0, unreadCount.value - 1)
-      emit('updated')
-    } catch (e) {}
+    await markAsRead(item)
+    emit('updated')
   }
 
   if (item.link) {
     close()
-    router.push(item.link)
+    await router.push(item.link)
   }
 }
 
 async function markAllRead() {
-  try {
-    await api.post('/notifications/mark-all-read')
-    items.value.forEach(i => i.is_read = true)
-    unreadCount.value = 0
-    emit('updated')
-  } catch (e) {}
+  await markAllNotificationsRead()
+  emit('updated')
 }
 
 function close() {

@@ -59,15 +59,20 @@ MAIL_MAILER=smtp
 MAIL_HOST=mail.novixa.dev
 MAIL_PORT=587
 MAIL_SCHEME=smtp
+MAIL_EHLO_DOMAIN=novixa.dev
 MAIL_USERNAME=
 MAIL_PASSWORD=
-MAIL_FROM_ADDRESS=noreply@novixa.dev
+MAIL_FROM_ADDRESS=workos@novixa.dev
 MAIL_FROM_NAME="Novixa WorkOS"
+MAIL_REPLY_TO_ADDRESS=info@novixa.dev
 API_IMAGE=$API_IMAGE
 WEB_IMAGE=$WEB_IMAGE
 TAG=$TAG
 ENV
   echo "✔ .env created"
+fi
+if ! grep -q '^MAIL_EHLO_DOMAIN=' .env; then
+  printf 'MAIL_EHLO_DOMAIN=novixa.dev\n' >> .env
 fi
 chmod 600 .env
 

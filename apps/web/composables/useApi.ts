@@ -45,6 +45,11 @@ export function useApi() {
       if (isMutation && !silent && typeof message === 'string' && message) {
         toast.success(pickLocalizedMessage(message, isRtl.value))
       }
+      if (isMutation && import.meta.client && !endpoint.startsWith('/notifications') && !endpoint.startsWith('/auth')) {
+        const scopes = scopesForEndpoint(endpoint)
+        if (scopes.length > 0) emitSync(scopes)
+        useNotifications().nudgeRefresh(400)
+      }
       return result
     } catch (err: any) {
       const status: number | undefined = err?.response?.status

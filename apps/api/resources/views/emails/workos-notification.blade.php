@@ -10,7 +10,7 @@
 </head>
 <body style="margin:0;padding:0;background-color:#F1F5F9;font-family:'Cairo','IBM Plex Sans Arabic','Inter','Segoe UI',Tahoma,Arial,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased;">
   <!-- Preheader -->
-  <div style="display:none;font-size:1px;color:#F1F5F9;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">
     {{ $preheader }}
   </div>
 

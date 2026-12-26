@@ -126,6 +126,8 @@ watch(openId, (id) => {
   if (id === null && route.query.code) router.replace({ query: {} })
 })
 
+useLiveSync('tasks', load, { pollMs: 30_000 })
+
 onMounted(async () => {
   load()
   openFromLink()

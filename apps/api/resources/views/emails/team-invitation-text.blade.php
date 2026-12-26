@@ -8,13 +8,13 @@
 
 {{ $isArabic ? "البريد الإلكتروني: {$user->email}" : "Email: {$user->email}" }}
 {{ $isArabic ? "الدور: {$roleLabel}" : "Role: {$roleLabel}" }}
-@if($plainPassword)
-{{ $isArabic ? "كلمة المرور المؤقتة: {$plainPassword}" : "Temporary Password: {$plainPassword}" }}
-@else
-{{ $isArabic ? 'استخدم كلمة المرور الحالية الخاصة بحسابك.' : 'Sign in using your existing account password.' }}
-@endif
 
-{{ $isArabic ? 'تسجيل الدخول:' : 'Sign in:' }} {{ $loginUrl }}
+@if($hasSetupLink)
+{{ $isArabic ? 'تفعيل الحساب وتعيين كلمة المرور الخاصة بك (صالح لمدة 48 ساعة وللاستخدام مرة واحدة):' : 'Activate your account and set your own password (valid for 48 hours, single-use):' }}
+{{ $actionUrl }}
+@else
+{{ $isArabic ? 'تسجيل الدخول:' : 'Sign in:' }} {{ $actionUrl }}
+@endif
 
 --
 Novixa WorkOS — Engineered for Growth

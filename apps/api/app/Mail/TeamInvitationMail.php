@@ -8,7 +8,9 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Str;
 
 class TeamInvitationMail extends Mailable
 {
@@ -16,19 +18,32 @@ class TeamInvitationMail extends Mailable
 
     public function __construct(
         public User $user,
-        public ?string $plainPassword = null,
+        public ?string $setupUrl = null,
         public ?string $invitedBy = null,
     ) {}
 
     public function envelope(): Envelope
     {
         $isArabic = ($this->user->locale ?? 'ar') === 'ar';
+        $replyAddress = (string) config('mail.reply_to.address', 'info@novixa.dev');
+        $replyName = (string) config('mail.reply_to.name', 'Novixa');
 
         return new Envelope(
             subject: $isArabic
-                ? 'دعوة للانضمام إلى Novixa WorkOS'
-                : 'Invitation to Novixa WorkOS',
-            replyTo: [new Address('info@novixa.dev', 'Novixa')],
+                ? 'دعوة لتفعيل حسابك في Novixa WorkOS'
+                : 'Activate Your Novixa WorkOS Account',
+            replyTo: $replyAddress !== '' ? [new Address($replyAddress, $replyName)] : [],
+        );
+    }
+
+    public function headers(): Headers
+    {
+        return new Headers(
+            text: [
+                'Auto-Submitted' => 'auto-generated',
+                'X-Auto-Response-Suppress' => 'OOF, AutoReply',
+                'X-Entity-Ref-ID' => 'workos-invite-'.$this->user->id.'-'.Str::uuid()->toString(),
+            ],
         );
     }
 
@@ -40,6 +55,8 @@ class TeamInvitationMail extends Mailable
             $basePath = '';
         }
         $loginUrl = $baseUrl.$basePath.'/auth/login';
+        $actionUrl = $this->setupUrl ?: $loginUrl;
+        $hasSetupLink = $this->setupUrl !== null && $this->setupUrl !== '';
 
         $isArabic = ($this->user->locale ?? 'ar') === 'ar';
         $roleLabels = [
@@ -58,15 +75,16 @@ class TeamInvitationMail extends Mailable
                 'isArabic' => $isArabic,
                 'dir' => $isArabic ? 'rtl' : 'ltr',
                 'lang' => $isArabic ? 'ar' : 'en',
-                'subjectText' => $isArabic ? 'دعوة للانضمام إلى Novixa WorkOS' : 'Invitation to Novixa WorkOS',
+                'subjectText' => $isArabic ? 'دعوة لتفعيل حسابك في Novixa WorkOS' : 'Activate Your Novixa WorkOS Account',
                 'preheader' => $isArabic
-                    ? "مرحباً {$this->user->name}، حسابك في Novixa WorkOS جاهز للدخول."
-                    : "Hi {$this->user->name}, your Novixa WorkOS workspace account is ready.",
+                    ? "مرحباً {$this->user->name}، اضغط على الرابط الآمن لإعداد كلمة المرور وتفعيل حسابك في Novixa WorkOS."
+                    : "Hi {$this->user->name}, click the secure link to set your password and activate your Novixa WorkOS account.",
                 'user' => $this->user,
-                'plainPassword' => $this->plainPassword,
                 'invitedBy' => $this->invitedBy,
                 'roleLabel' => $roleLabel,
+                'actionUrl' => $actionUrl,
                 'loginUrl' => $loginUrl,
+                'hasSetupLink' => $hasSetupLink,
             ],
         );
     }

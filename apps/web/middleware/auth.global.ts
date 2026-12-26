@@ -7,6 +7,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   await initAuth()
 
   const isAuthRoute = to.path.startsWith('/auth')
+  const isPasswordLinkRoute = (to.path === '/auth/setup-password' || to.path === '/auth/reset-password') && Boolean(to.query.token)
 
   if (!isAuthenticated.value && !isAuthRoute) {
     return navigateTo({
@@ -15,7 +16,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     })
   }
 
-  if (isAuthenticated.value && isAuthRoute) {
+  if (isAuthenticated.value && isAuthRoute && !isPasswordLinkRoute) {
     return navigateTo('/dashboard')
   }
 })
